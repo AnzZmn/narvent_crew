@@ -1,0 +1,171 @@
+{
+  "shape": "package",
+  "pkg": "narvent",
+  "globalName": "Narvent",
+  "buildCmd": "node .design-sync/web-build/build.mjs",
+  "entry": ".design-sync/.cache/web-dist/index.js",
+  "srcDir": "../../../src/components/export",
+  "cssEntry": "tokens.css",
+  "componentSrcMap": {
+    "SafeAreaProvider": null,
+    "BackArrow": "../../../src/components/export/expo-profile-v2/components/icons.tsx",
+    "BankPage": "../../../src/components/export/expo-profile-v2/pages/BankPage.tsx",
+    "BookingConfirmed": "../../../src/components/export/expo-discover/components/BookingConfirmed.tsx",
+    "BottomSheet": "../../../src/components/export/expo-profile-v2/components/BottomSheet.tsx",
+    "Card": "../../../src/components/export/expo-profile-v2/components/Card.tsx",
+    "CompletionCard": "../../../src/components/export/expo-profile-v2/components/CompletionCard.tsx",
+    "DashedChip": "../../../src/components/export/expo-profile-v2/components/DashedChip.tsx",
+    "DayPill": "../../../src/components/export/expo-discover/components/DayPill.tsx",
+    "DetailRow": "../../../src/components/export/expo-discover/components/DetailRow.tsx",
+    "DiscoverHeader": "../../../src/components/export/expo-discover/components/DiscoverHeader.tsx",
+    "DiscoverIcon": "../../../src/components/export/expo-discover/tabbar/TabIcons.tsx",
+    "DocProgress": "../../../src/components/export/expo-profile-v2/components/DocProgress.tsx",
+    "DocumentRow": "../../../src/components/export/expo-profile-v2/components/DocumentRow.tsx",
+    "DocumentsPage": "../../../src/components/export/expo-profile-v2/pages/DocumentsPage.tsx",
+    "FieldCell": "../../../src/components/export/expo-profile-v2/components/FieldCell.tsx",
+    "FieldGrid": "../../../src/components/export/expo-profile-v2/components/FieldGrid.tsx",
+    "HeaderAction": "../../../src/components/export/expo-profile-v2/components/HeaderAction.tsx",
+    "HomeIcon": "../../../src/components/export/expo-discover/tabbar/TabIcons.tsx",
+    "Icon": "../../../src/components/export/expo-discover/components/icons.tsx",
+    "IconTile": "../../../src/components/export/expo-discover/components/IconTile.tsx",
+    "IdentityCard": "../../../src/components/export/expo-profile-v2/components/IdentityCard.tsx",
+    "InfoChip": "../../../src/components/export/expo-discover/components/InfoChip.tsx",
+    "InfoNote": "../../../src/components/export/expo-profile-v2/components/InfoNote.tsx",
+    "JobCard": "../../../src/components/export/expo-discover/components/JobCard.tsx",
+    "JobCarousel": "../../../src/components/export/expo-discover/components/JobCarousel.tsx",
+    "JobDetails": "../../../src/components/export/expo-discover/components/JobDetails.tsx",
+    "JobSheet": "../../../src/components/export/expo-discover/components/JobSheet.tsx",
+    "LocateButton": "../../../src/components/export/expo-discover/components/LocateButton.tsx",
+    "ManageRow": "../../../src/components/export/expo-profile-v2/components/ManageRow.tsx",
+    "OutlineButton": "../../../src/components/export/expo-profile-v2/components/OutlineButton.tsx",
+    "PageHeader": "../../../src/components/export/expo-profile-v2/components/PageHeader.tsx",
+    "Panel": "../../../src/components/export/expo-discover/components/Panel.tsx",
+    "PhotoRing": "../../../src/components/export/expo-profile-v2/components/PhotoRing.tsx",
+    "PhotoSlot": "../../../src/components/export/expo-profile-v2/components/PhotoSlot.tsx",
+    "PriceMarker": "../../../src/components/export/expo-discover/components/PriceMarker.tsx",
+    "PrimaryButton": "../../../src/components/export/expo-discover/components/PrimaryButton.tsx",
+    "ProfileFlow": "../../../src/components/export/expo-profile-v2/ProfileFlow.tsx",
+    "ProfileIcon": "../../../src/components/export/expo-discover/tabbar/TabIcons.tsx",
+    "ProfileIconTile": "../../../src/components/export/expo-profile-v2/components/IconTile.tsx",
+    "ProfilePrimaryButton": "../../../src/components/export/expo-profile-v2/components/PrimaryButton.tsx",
+    "ProfileScreen": "../../../src/components/export/expo-profile-v2/ProfileScreen.tsx",
+    "ProfileToast": "../../../src/components/export/expo-profile-v2/components/Toast.tsx",
+    "QrSheet": "../../../src/components/export/expo-profile-v2/components/QrSheet.tsx",
+    "ScreenBackground": "../../../src/components/export/expo-profile-v2/components/ScreenBackground.tsx",
+    "SectionTitle": "../../../src/components/export/expo-profile-v2/components/SectionTitle.tsx",
+    "Segmented": "../../../src/components/export/expo-profile-v2/components/Segmented.tsx",
+    "SelectChip": "../../../src/components/export/expo-profile-v2/components/SelectChip.tsx",
+    "SkillTag": "../../../src/components/export/expo-profile-v2/components/SkillTag.tsx",
+    "SkillsEmpty": "../../../src/components/export/expo-profile-v2/components/SkillsEmpty.tsx",
+    "SkillsPage": "../../../src/components/export/expo-profile-v2/pages/SkillsPage.tsx",
+    "SkillsSection": "../../../src/components/export/expo-profile-v2/components/SkillsSection.tsx",
+    "SkillsSummary": "../../../src/components/export/expo-profile-v2/components/SkillsSummary.tsx",
+    "SlidePage": "../../../src/components/export/expo-profile-v2/components/SlidePage.tsx",
+    "SlotPicker": "../../../src/components/export/expo-discover/components/SlotPicker.tsx",
+    "SoftButton": "../../../src/components/export/expo-discover/components/SoftButton.tsx",
+    "SoftPill": "../../../src/components/export/expo-profile-v2/components/SoftPill.tsx",
+    "StatStrip": "../../../src/components/export/expo-discover/components/StatStrip.tsx",
+    "Stepper": "../../../src/components/export/expo-profile-v2/components/Stepper.tsx",
+    "TabBar": "../../../src/components/export/expo-discover/tabbar/TabBar.tsx",
+    "TextField": "../../../src/components/export/expo-profile-v2/components/TextField.tsx",
+    "TimePill": "../../../src/components/export/expo-discover/components/TimePill.tsx",
+    "Toast": "../../../src/components/export/expo-discover/components/Toast.tsx",
+    "Toggle": "../../../src/components/export/expo-profile-v2/components/Toggle.tsx",
+    "TradeChip": "../../../src/components/export/expo-discover/components/TradeChip.tsx",
+    "TradeChips": "../../../src/components/export/expo-discover/components/TradeChips.tsx",
+    "UploadSheet": "../../../src/components/export/expo-profile-v2/components/UploadSheet.tsx",
+    "WorkCard": "../../../src/components/export/expo-profile-v2/components/WorkCard.tsx",
+    "WorkForm": "../../../src/components/export/expo-profile-v2/components/WorkForm.tsx",
+    "WorkTimeline": "../../../src/components/export/expo-profile-v2/components/WorkTimeline.tsx"
+  },
+  "provider": {
+    "component": "SafeAreaProvider",
+    "props": {
+      "initialMetrics": {
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "insets": {
+          "top": 0,
+          "left": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      }
+    }
+  },
+  "extraFonts": [
+    "fonts.css"
+  ],
+  "overrides": {
+    "JobDetails": {
+      "cardMode": "single",
+      "viewport": "430x1000"
+    },
+    "JobSheet": {
+      "cardMode": "single",
+      "viewport": "430x740"
+    },
+    "DiscoverHeader": {
+      "cardMode": "column"
+    },
+    "JobCard": {
+      "cardMode": "column"
+    },
+    "Panel": {
+      "cardMode": "column"
+    },
+    "SlotPicker": {
+      "cardMode": "column"
+    },
+    "TabBar": {
+      "cardMode": "column"
+    },
+    "TradeChips": {
+      "cardMode": "column"
+    },
+    "Card": {
+      "cardMode": "column"
+    },
+    "CompletionCard": {
+      "cardMode": "column"
+    },
+    "DocProgress": {
+      "cardMode": "column"
+    },
+    "FieldGrid": {
+      "cardMode": "column"
+    },
+    "IdentityCard": {
+      "cardMode": "column"
+    },
+    "PageHeader": {
+      "cardMode": "column"
+    },
+    "ProfilePrimaryButton": {
+      "cardMode": "column"
+    },
+    "Segmented": {
+      "cardMode": "column"
+    },
+    "SelectChip": {
+      "cardMode": "column"
+    },
+    "SkillTag": {
+      "cardMode": "column"
+    },
+    "SkillsSummary": {
+      "cardMode": "column"
+    },
+    "TextField": {
+      "cardMode": "column"
+    },
+    "FieldCell": {
+      "cardMode": "column"
+    }
+  },
+  "readmeHeader": ".design-sync/conventions.md"
+}
