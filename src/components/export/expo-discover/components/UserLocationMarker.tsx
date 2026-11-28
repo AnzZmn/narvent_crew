@@ -1,21 +1,24 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
-import { Marker } from "react-native-maps";
+import { MapMarker, Marker } from "react-native-maps";
 import { C } from "./theme";
 import type { LatLng } from "../types";
 
 const SIZE = 80;
 const DURATION = 2400;
+const ANDROID = Platform.OS === "android";
+/** Android re-snapshot rate for the ripple bitmap (~30fps). */
+const REDRAW_MS = 33;
 
 function Ripple({ delay }: { delay: number }) {
-  const a = useRef(new Animated.Value(0)).current;
+  const [a] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(
       Animated.timing(a, {
         toValue: 1,
         duration: DURATION,
         easing: Easing.bezier(0.2, 0.6, 0.35, 1),
-        useNativeDriver: Platform.OS !== "android",
+        useNativeDriver: !ANDROID,
       }),
     );
     const t = setTimeout(() => loop.start(), delay);
@@ -35,19 +38,32 @@ function Ripple({ delay }: { delay: number }) {
 }
 
 /**
- * Violet dot with two staggered ripples. The marker keeps tracksViewChanges on
- * so the animation renders on Android (only this one marker, so it's cheap).
+ * Violet dot with two staggered ripples.
+ *
+ * Android (Google Maps) draws custom markers as a bitmap, and react-native-maps
+ * only re-snapshots it after a layout/prop change — `tracksViewChanges` alone
+ * stops refreshing once the first frames are drawn, because opacity/scale
+ * animations never trigger layout. So on Android we call `redraw()` on a timer
+ * while mounted (one small marker, so it's cheap). iOS renders the view live.
  */
 export default function UserLocationMarker({
   coordinate,
 }: {
   coordinate: LatLng;
 }) {
+  const marker = useRef<MapMarker>(null);
+  useEffect(() => {
+    if (!ANDROID) return;
+    const id = setInterval(() => marker.current?.redraw(), REDRAW_MS);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <Marker
+      ref={marker}
       coordinate={coordinate}
       anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges={true}
+      tracksViewChanges={!ANDROID}
       zIndex={0}
       tappable={false}
       accessibilityLabel="Your location"
@@ -88,6 +104,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 5,
     shadowOffset: { width: 0, height: 3 },
-    elevation: Platform.OS === "android" ? 0 : 3,
+    elevation: ANDROID ? 0 : 3,
   },
 });

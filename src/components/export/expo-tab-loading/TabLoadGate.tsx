@@ -16,16 +16,31 @@ type Props = {
 
 /**
  * Skeleton ⇄ content for one tab.
- * - First load (!ready): skeleton immediately, content not mounted.
+ * - First load: skeleton immediately, content not mounted. It stays up for at least
+ *   `minDuration` even if the data is instant (sample/cached), so it never blinks for one frame.
  * - Refetch (ready && loading): content stays mounted (scroll position kept); skeleton covers it.
  * The swap is instant (no crossfade), so BlurView cards never render half-transparent.
  */
 export default function TabLoadGate({loading, ready, skeleton, children, delay = 120, minDuration = 450}: Props) {
   const [cover, setCover] = useState(false);
+  const [firstHold, setFirstHold] = useState(true);
   const shownAt = useRef(0);
+  const mountedAt = useRef(0);
 
   useEffect(() => {
-    if (!ready) return;
+    mountedAt.current = Date.now();
+  }, []);
+
+  // first load: release the skeleton once data is ready AND it has been up for minDuration
+  useEffect(() => {
+    if (!ready || !firstHold) return;
+    const left = Math.max(0, minDuration - (Date.now() - mountedAt.current));
+    const t = setTimeout(() => setFirstHold(false), left);
+    return () => clearTimeout(t);
+  }, [ready, firstHold, minDuration]);
+
+  useEffect(() => {
+    if (!ready || firstHold) return;
     if (loading) {
       const t = setTimeout(() => {
         shownAt.current = Date.now();
@@ -37,9 +52,9 @@ export default function TabLoadGate({loading, ready, skeleton, children, delay =
     const left = Math.max(0, minDuration - (Date.now() - shownAt.current));
     const t = setTimeout(() => setCover(false), left);
     return () => clearTimeout(t);
-  }, [loading, ready, cover, delay, minDuration]);
+  }, [loading, ready, firstHold, cover, delay, minDuration]);
 
-  if (!ready) return <View style={styles.root}>{skeleton}</View>;
+  if (!ready || firstHold) return <View style={styles.root}>{skeleton}</View>;
   return (
     <View style={styles.root}>
       {children}

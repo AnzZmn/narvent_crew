@@ -140,7 +140,7 @@ function DiscoverInner({
 
   // toast
   const [toast, setToast] = useState<string | null>(null);
-  const toastT = useRef<ReturnType<typeof setTimeout>>();
+  const toastT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flash = useCallback((m: string) => {
     setToast(m);
     clearTimeout(toastT.current);
@@ -269,14 +269,6 @@ function DiscoverInner({
         initialRegion={initialRegion}
         focusOffset={focusOffset}
         onSelect={(j) => select(j, true)}
-      />
-
-      <DiscoverHeader
-        subtitle={subtitle}
-        trades={trades}
-        activeTrade={filter}
-        onTradeChange={(t) => onFilter(t as TradeFilter)}
-        onLayoutHeight={setHeaderH}
       />
 
       {user && !sheetOpen && (

@@ -42,3 +42,16 @@ example
 # generated native folders
 /ios
 /android
+
+# design-sync (machine state / scratch)
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
+
+# supabase CLI cache
+supabase/.temp/
+
+# obsidian per-user window state
+audit/.obsidian/workspace.json

@@ -73,14 +73,20 @@ const JobMap = forwardRef<JobMapHandle, Props>(function JobMap(
         moveOnMarkerPress={true}
       >
         {user && <UserLocationMarker coordinate={user} />}
-        {jobs.map((j) => (
-          <JobMarker
-            key={j.id}
-            job={j}
-            selected={j.id === selectedId}
-            onPress={onSelect}
-          />
-        ))}
+        {jobs.map((j) => {
+          const selected = j.id === selectedId;
+          return (
+            <JobMarker
+              // Remount on (de)selection: native markers don't reliably redraw
+              // a changed custom view (stale Android snapshot / iOS new-arch),
+              // which left old pins violet or half-updated.
+              key={j.id + (selected ? ":on" : ":off")}
+              job={j}
+              selected={selected}
+              onPress={onSelect}
+            />
+          );
+        })}
       </MapView>
       {glass && <View pointerEvents="none" style={styles.wash} />}
     </View>

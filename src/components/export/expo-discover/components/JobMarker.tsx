@@ -8,17 +8,17 @@ import type { Job } from "../types";
 type Props = { job: Job; selected: boolean; onPress: (job: Job) => void };
 
 /**
- * Custom-view marker. `tracksViewChanges` is on only briefly after the
- * selected state changes — leaving it on for every marker is the #1 cause
- * of janky maps on Android.
+ * Custom-view marker. JobMap remounts it when `selected` changes, so it is
+ * always drawn fresh. `tracksViewChanges` is on only for a moment after mount
+ * (long enough for the first snapshot) — leaving it on for every marker is
+ * the #1 cause of janky maps on Android.
  */
 function JobMarker({ job, selected, onPress }: Props) {
   const [track, setTrack] = useState(true);
   useEffect(() => {
-    setTrack(true);
     const t = setTimeout(() => setTrack(false), 600);
     return () => clearTimeout(t);
-  }, [selected]);
+  }, []);
 
   return (
     <Marker
