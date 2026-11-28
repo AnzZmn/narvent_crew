@@ -1,11 +1,14 @@
 import React, {
   forwardRef,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useRef,
+  useState,
 } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
+import { Animated, FlatList, StyleSheet, View } from "react-native";
 import JobCard from "./JobCard";
+import { EASE, SLIDE_MS } from "./theme";
 import type { Booking, Job } from "../types";
 
 export type JobCarouselHandle = {
@@ -22,6 +25,8 @@ type Props = {
   onDirections: (job: Job) => void;
   onView: (job: Job) => void;
   onLayoutHeight?: (h: number) => void;
+  /** Slide the row out (e.g. while the job sheet is open). Stays mounted so scroll position is kept. */
+  hidden?: boolean;
 };
 
 const SIDE = 24;
@@ -39,10 +44,21 @@ const JobCarousel = forwardRef<JobCarouselHandle, Props>(function JobCarousel(
     onDirections,
     onView,
     onLayoutHeight,
+    hidden = false,
   },
   ref,
 ) {
   const list = useRef<FlatList<Job>>(null);
+  const [shown] = useState(() => new Animated.Value(hidden ? 0 : 1));
+
+  useEffect(() => {
+    Animated.timing(shown, {
+      toValue: hidden ? 0 : 1,
+      duration: SLIDE_MS,
+      easing: EASE,
+      useNativeDriver: true,
+    }).start();
+  }, [hidden, shown]);
   const cardW = width - SIDE * 2;
   const stride = cardW + GAP;
 
@@ -73,9 +89,25 @@ const JobCarousel = forwardRef<JobCarouselHandle, Props>(function JobCarousel(
   );
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.wrap, { bottom }]}
+    <Animated.View
+      pointerEvents={hidden ? "none" : "box-none"}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+      style={[
+        styles.wrap,
+        {
+          bottom,
+          opacity: shown,
+          transform: [
+            {
+              translateY: shown.interpolate({
+                inputRange: [0, 1],
+                outputRange: [bottom + 220, 0],
+              }),
+            },
+          ],
+        },
+      ]}
       onLayout={(e) => onLayoutHeight?.(e.nativeEvent.layout.height)}
     >
       <FlatList
@@ -102,7 +134,7 @@ const JobCarousel = forwardRef<JobCarouselHandle, Props>(function JobCarousel(
         // room for the card shadow
         style={styles.list}
       />
-    </View>
+    </Animated.View>
   );
 });
 

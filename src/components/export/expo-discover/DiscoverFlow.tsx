@@ -279,7 +279,7 @@ function DiscoverInner({
         onLayoutHeight={setHeaderH}
       />
 
-      {user && (
+      {user && !sheetOpen && (
         <LocateButton
           bottom={locateBottom}
           onPress={() => map.current?.focus(user, focusOffset)}
@@ -301,6 +301,7 @@ function DiscoverInner({
         onDirections={directions}
         onView={openJob}
         onLayoutHeight={setCarouselH}
+        hidden={sheetOpen}
       />
 
       {!hideTabBar && !sheetOpen && (
