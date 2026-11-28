@@ -1,6 +1,6 @@
 # design-sync notes — Narvent Discover
 
-Scope: `src/components/export/expo-discover` only (user's choice, 2026-11-28). Artifact: "Narvent Design System" (see artifact.json).
+Scope: `src/components/discover` only (user's choice, 2026-11-28). Artifact: "Narvent Design System" (see artifact.json).
 
 ## How the build works
 
@@ -10,7 +10,7 @@ Scope: `src/components/export/expo-discover` only (user's choice, 2026-11-28). A
   - It writes the `package.json` the converter reads (`narvent-discover`, global `NarventDiscover`).
   - Run it before the converter on every sync. It needs esbuild staged in `.ds-sync/node_modules`.
 - **Which components ship** is decided by `web-build/entry.ts` (plus the `componentSrcMap` pins; see Scope below). `JobMap`, `JobMarker`, `UserLocationMarker` and `DiscoverFlow` are excluded because react-native-maps has no web build.
-- **Tokens:** `tokens.css` is generated from the live `C` object in `components/theme.ts` (as `--nv-<kebab-name>`). Edit the theme, not the CSS. The radius and font tokens are hard-coded in build.mjs.
+- **Tokens:** `tokens.css` is generated from the live `C` object in `src/components/ui/theme.ts` (as `--nv-<kebab-name>`). Edit the theme, not the CSS. The radius and font tokens are hard-coded in build.mjs.
 - **Stacking fix:** the generated CSS adds `svg { position: relative; }`. react-native-svg renders a bare `<svg>`, which an earlier absolutely positioned `GradientFill`/`BlurView` sibling paints over on the web (the `BookingConfirmed` check mark and the glass `LocateButton` icon were hidden). Inline styles still win, so `GradientFill`'s own absolute svg is unaffected.
 - **Fonts:** `DiscoverHeader` names `DMSans_400Regular` and similar by expo-google-fonts family name. On the web those fell back to serif. `fonts.css` (via `cfg.extraFonts`) maps those exact names to the `.ttf` files in `node_modules/@expo-google-fonts/*`. Note that the app itself never calls `useFonts`, so on device these faces fall back to the system font. The artifact shows the intended DM Sans.
 - **Provider:** `SafeAreaProvider` (re-exported from react-native-safe-area-context) with fixed `initialMetrics`, configured in `cfg.provider`. `componentSrcMap.SafeAreaProvider: null` keeps it from being listed as a DS component.
@@ -29,17 +29,18 @@ Scope: `src/components/export/expo-discover` only (user's choice, 2026-11-28). A
 
 ## Re-sync risks
 
-- `web-build/entry.ts` hard-codes paths into `src/components/export/expo-discover`. A moved or renamed component breaks the build, and a new one is silently left out until it's added there.
+- `web-build/entry.ts` hard-codes paths into `src/components/discover`. A moved or renamed component breaks the build, and a new one is silently left out until it's added there.
 - The svg stacking rule and the DM Sans mapping live in build.mjs. If the components stop using the `DMSans_*` names, or gain other faces (e.g. `DMSans_600SemiBold` usage elsewhere), update `FACES`.
 - React: the repo is on React 19.2. The converter vendors it (the artifact's page supplies 18). react-native-web 0.21 was fine with it in Chromium.
 - The `tsc` declaration emit uses the repo tsconfig with `customConditions: []`. Type errors are reported but don't block emit.
 
-## Scope: expo-discover + expo-profile-v2 (profile added 2026-11-28)
+## Scope: discover + profile-v2 (profile added 2026-11-28)
 
 - One repo = one artifact, so Profile was added to the same design system. Bundle global renamed `NarventDiscover` → `Narvent`; `pkg` (and the previews' import) is `narvent`.
 - Name clashes: only the clashing profile exports get a prefix (user's call): `ProfilePrimaryButton`, `ProfileToast`, `ProfileIconTile`, `ProfileVariantContext` (and `ProfileColors`, `ProfileStat` type). Profile's own `Icon` is NOT exported: Discover's `Icon` has the same props/defaults (+fill/viewBox); profile paths ship as `PROFILE_PATHS`. `ProfileFlow`'s tab bar comes from expo-my-profile; it isn't exported.
-- `cfg.srcDir` is now `src/components/export` (parent of both folders), so EVERY component is pinned in `cfg.componentSrcMap` (generated from entry.ts). Many folders under export/ share names (Card, TextField, PrimaryButton…), so fuzzy-find would pick the wrong file. Add a new component to entry.ts AND to componentSrcMap.
-- Groups follow folders: `expo-discover`, `expo-profile-v2`, `pages`, `tabbar`.
+- 2026-11-28: shared code merged into `src/components/ui` (one theme, one `VariantContext`, one icon set, one PrimaryButton/Toast/IconTile/Toggle/ScreenBackground). The `Profile*` names are kept as aliases of the shared components so previews keep working; dropping them is a later decision. Token renames: Discover's `glassSoft`/`glassEdge` are now `glassTint`/`glassEdgeStrong` (`--nv-glass-tint`, `--nv-glass-edge-strong`); profile's are plain `--nv-glass-soft`/`--nv-glass-edge`, so the `--nv-profile-*` tokens are gone.
+- `cfg.srcDir` is now `src/components` (parent of `ui/` and `export/`), so EVERY component is pinned in `cfg.componentSrcMap` (generated from entry.ts). Many folders under export/ share names (Card, TextField, PrimaryButton…), so fuzzy-find would pick the wrong file. Add a new component to entry.ts AND to componentSrcMap.
+- Groups follow folders: `ui` (shared primitives, theme, icons, tabbar), `discover`, `profile-v2`, `pages`.
 - Tokens: build.mjs merges the profile `C` palette. Keys Discover lacks join as `--nv-<name>`. Same key, different value (glassSoft, glassEdge) → `--nv-profile-<name>`.
 - Authored profile previews (24): IdentityCard, CompletionCard, Card, TextField, FieldGrid, FieldCell, Segmented, Toggle, SkillTag, SelectChip, DashedChip, SoftPill, ProfilePrimaryButton, OutlineButton, WorkCard, WorkTimeline, DocumentRow, DocProgress, PageHeader, ManageRow, PhotoRing, SkillsSummary, BackArrow, ProfileIconTile. The other profile components (pages, sheets, ProfileScreen/Flow, Stepper, PhotoSlot, InfoNote, SectionTitle, HeaderAction, SkillsEmpty/Section, WorkForm, UploadSheet, QrSheet, ScreenBackground, SlidePage, BottomSheet, ProfileToast) are on floor cards, authorable on any later sync.
 - Preview gotchas found while grading:

@@ -1,14 +1,14 @@
 import ProfileFlow, {
   ProfileData,
   sampleProfile,
-} from "@/components/export/expo-profile-v2";
+} from "@/components/profile-v2";
 import {
   ProfileSkeleton,
   TabLoadGate,
   useTabData,
-} from "@/components/export/expo-tab-loading";
-import { SwipeTabs } from "@/components/export/expo-tabs/SwipeTabs";
-import { useTabOverlay } from "@/components/export/expo-tabs/TabOverlay";
+} from "@/components/tab-loading";
+import { SwipeTabs } from "@/components/tabs/SwipeTabs";
+import { useTabOverlay } from "@/components/tabs/TabOverlay";
 
 // TODO: replace with the real API call; the delay stands in for network latency
 // so the skeleton is exercised while we're on sample data.

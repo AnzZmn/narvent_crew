@@ -4,13 +4,14 @@ import {
   Job,
   SAMPLE_JOBS,
   SAMPLE_USER,
-} from "@/components/export/expo-discover";
+} from "@/components/discover";
 import {
   DiscoverSkeleton,
   TabLoadGate,
   useTabData,
-} from "@/components/export/expo-tab-loading";
-import { useTabOverlay } from "@/components/export/expo-tabs/TabOverlay";
+} from "@/components/tab-loading";
+import { SwipeTabs } from "@/components/tabs/SwipeTabs";
+import { useTabOverlay } from "@/components/tabs/TabOverlay";
 
 // TODO: replace with the real API call; the delay stands in for network latency
 // so the skeleton is exercised while we're on sample data.
@@ -31,21 +32,23 @@ export default function DiscoverTab() {
   const { data, loading, ready } = useTabData(fetchJobs, { load: "focus" });
 
   return (
-    <TabLoadGate
-      loading={loading}
-      ready={ready}
-      skeleton={<DiscoverSkeleton />}
-    >
-      {data && (
-        <DiscoverFlow
-          jobs={data}
-          // TODO: drop this once jobs are real, so the device location is used
-          userLocation={SAMPLE_USER}
-          areaLabel="near you"
-          hideTabBar // the layout draws the shared bar
-          onOverlayChange={setOverlay} // hides it while the job sheet is open
-        />
-      )}
-    </TabLoadGate>
+    <SwipeTabs tab="discover">
+      <TabLoadGate
+        loading={loading}
+        ready={ready}
+        skeleton={<DiscoverSkeleton />}
+      >
+        {data && (
+          <DiscoverFlow
+            jobs={data}
+            // TODO: drop this once jobs are real, so the device location is used
+            userLocation={SAMPLE_USER}
+            areaLabel="near you"
+            hideTabBar // the layout draws the shared bar
+            onOverlayChange={setOverlay} // hides it while the job sheet is open
+          />
+        )}
+      </TabLoadGate>
+    </SwipeTabs>
   );
 }

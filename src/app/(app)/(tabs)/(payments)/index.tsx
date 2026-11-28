@@ -1,8 +1,8 @@
 import {
   PaymentEntry,
   PaymentsDetail,
-} from "@/components/export/expo-worker-home";
-import { PaymentsDetailProps } from "@/components/export/expo-worker-home/details/PaymentsDetail";
+} from "@/components/worker-home";
+import { PaymentsDetailProps } from "@/components/worker-home/details/PaymentsDetail";
 import { useRouter } from "expo-router";
 
 export default function Payments() {

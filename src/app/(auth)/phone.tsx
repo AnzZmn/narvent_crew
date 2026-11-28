@@ -1,5 +1,4 @@
-import LoginAndroid from "@/components/export/expo-android-login/LoginAndroid";
-import Login from "@/components/export/expo-login";
+import Login from "@/components/login";
 import { useRouter } from "expo-router";
 
 export default function Phone() {

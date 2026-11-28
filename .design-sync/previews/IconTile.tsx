@@ -5,17 +5,17 @@ const row = { display: "flex", gap: 10, alignItems: "center", padding: 12, backg
 /** One tile per trade, at the card size (40px). */
 export const Trades = () => (
   <div style={row}>
-    <IconTile d={TRADE_ICON.Electrical} />
-    <IconTile d={TRADE_ICON.Plumbing} />
-    <IconTile d={TRADE_ICON.Carpentry} />
-    <IconTile d={TRADE_ICON.Painting} />
-    <IconTile d={TRADE_ICON.Helper} />
+    <IconTile size={40} iconSize={20} radius={12} d={TRADE_ICON.Electrical} />
+    <IconTile size={40} iconSize={20} radius={12} d={TRADE_ICON.Plumbing} />
+    <IconTile size={40} iconSize={20} radius={12} d={TRADE_ICON.Carpentry} />
+    <IconTile size={40} iconSize={20} radius={12} d={TRADE_ICON.Painting} />
+    <IconTile size={40} iconSize={20} radius={12} d={TRADE_ICON.Helper} />
   </div>
 );
 
 /** Smaller tile used in sheet rows (36px, 17px icon). */
 export const Small = () => (
   <div style={row}>
-    <IconTile d={TRADE_ICON.Electrical} size={36} iconSize={17} />
+    <IconTile d={TRADE_ICON.Electrical} size={36} iconSize={17} radius={10.8} />
   </div>
 );

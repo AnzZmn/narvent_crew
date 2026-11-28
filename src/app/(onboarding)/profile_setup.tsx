@@ -1,6 +1,6 @@
 import SetupProfile, {
   ProfileData,
-} from "@/components/export/expo-setup-profile";
+} from "@/components/setup-profile";
 import { useRouter } from "expo-router";
 
 export default function ProfileSetup() {

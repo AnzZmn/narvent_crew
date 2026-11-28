@@ -1,8 +1,8 @@
 import {
   CompletedWorksDetail,
   sampleWorkerDetails,
-} from "@/components/export/expo-worker-home";
-import { CompletedWorksDetailProps } from "@/components/export/expo-worker-home/details/CompletedWorksDetail";
+} from "@/components/worker-home";
+import { CompletedWorksDetailProps } from "@/components/worker-home/details/CompletedWorksDetail";
 import { useRouter } from "expo-router";
 
 export default function CompletedWorksDetailedSection() {

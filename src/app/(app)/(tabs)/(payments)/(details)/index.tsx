@@ -1,6 +1,6 @@
-import { PaymentBreakdownDetail } from "@/components/export/expo-worker-home";
-import { PaymentBreakdownDetailProps } from "@/components/export/expo-worker-home/details/PaymentBreakdownDetail";
-import { samplePayments } from "@/components/export/expo-worker-home/details/PaymentsDetail.sample";
+import { PaymentBreakdownDetail } from "@/components/worker-home";
+import { PaymentBreakdownDetailProps } from "@/components/worker-home/details/PaymentBreakdownDetail";
+import { samplePayments } from "@/components/worker-home/details/PaymentsDetail.sample";
 import { useRouter } from "expo-router";
 
 export default function DetailedBreakdown() {

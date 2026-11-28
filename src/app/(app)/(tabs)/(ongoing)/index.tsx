@@ -1,8 +1,8 @@
 import {
   OngoingWork,
   OngoingWorkDetail,
-} from "@/components/export/expo-worker-home";
-import { OngoingWorkDetailProps } from "@/components/export/expo-worker-home/details/OngoingWorkDetail";
+} from "@/components/worker-home";
+import { OngoingWorkDetailProps } from "@/components/worker-home/details/OngoingWorkDetail";
 import { useRouter } from "expo-router";
 import { Alert } from "react-native";
 

@@ -4,7 +4,7 @@ These are the Narvent Crew app's **React Native** components, compiled for the w
 - **Discover** (find work): `JobCard`, `JobSheet`, `JobDetails`, `SlotPicker`, `TradeChips`, `DiscoverHeader`, `PriceMarker`, `LocateButton`, `TabBar`, `Panel`, `PrimaryButton`, `SoftButton`, `InfoChip`, …
 - **Profile** (My Profile + its pages): `ProfileScreen`, `IdentityCard`, `CompletionCard`, `Segmented`, `FieldGrid`, `TextField`, `Toggle`, `SelectChip`, `SkillTag`, `DashedChip`, `SkillsSummary`, `WorkCard`, `DocumentRow`, `DocProgress`, `ManageRow`, `PageHeader`, `Card`, `SoftPill`, `SkillsPage`, `BankPage`, `DocumentsPage`, …
 
-Where both areas had a component with the same name, the profile one carries a `Profile` prefix: `ProfilePrimaryButton`, `ProfileToast`, `ProfileIconTile`, `ProfileVariantContext`. Use the Discover names in Discover screens and the `Profile*` ones in profile screens. They look different.
+Both areas share one set of primitives (`PrimaryButton`, `Toast`, `IconTile`, `Toggle`, `ScreenBackground`, `Icon`) and one `VariantContext`. The `Profile*` names (`ProfilePrimaryButton`, `ProfileToast`, `ProfileIconTile`, `ProfileVariantContext`) are the same components under older names. Sizes come from props: Discover cards use `IconTile size={40} iconSize={20} radius={12}` and `PrimaryButton height={42} fontSize={13.5}`; profile uses the defaults (34px tile, 48px button).
 
 ### Wrap the screen
 
@@ -16,17 +16,17 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 <SafeAreaProvider initialMetrics={metrics}>{/* screen */}</SafeAreaProvider>
 ```
 
-Look: each area has its own context. `VariantContext` (Discover) and `ProfileVariantContext` (Profile) take `"flat"` (Android, the web default: white surfaces) or `"glass"` (iOS: frosted blur + gradients). Set the one for the components you use. Glass needs a coloured backdrop: the map for Discover, and for Profile the lavender `linear-gradient(190deg, #E6DEFF, #F3F0FF 45%, #E9E3FF)` (or `ScreenBackground`).
+Look: one context for everything. `VariantContext` (also exported as `ProfileVariantContext`) takes `"flat"` (Android, the web default: white surfaces) or `"glass"` (iOS: frosted blur + gradients). Glass needs a coloured backdrop: the map for Discover, and for Profile the lavender `linear-gradient(190deg, #E6DEFF, #F3F0FF 45%, #E9E3FF)` (or `ScreenBackground`).
 
 ### Styling idiom
 
 - **Components are styled by their props**, not CSS classes. Examples: `tone="danger"` (`InfoChip`), `selected` / `multi` (`SelectChip`), `editing` (`FieldGrid`), `message={{ text, tone: "ok" | "bad" | "muted" }}` (`TextField`), `loading` / `disabled` (`ProfilePrimaryButton`), `busy` (`PrimaryButton`). Many accept `style` (a React Native style object).
 - **Your own layout glue** is plain HTML/CSS with the tokens in `tokens.css`:
   - Shared: `--nv-violet` (primary), `--nv-violet-top`, `--nv-ink`, `--nv-body`, `--nv-muted`, `--nv-faint`, `--nv-chip-bg`, `--nv-tag-text`, `--nv-tile`, `--nv-hair`, `--nv-danger`, `--nv-white`, `--nv-flat-bg` (page background), `--nv-flat-line`, `--nv-flat-soft`.
-  - Discover-only: `--nv-sub`, `--nv-star`, `--nv-scrim`, `--nv-glass-*`.
-  - Profile-only: `--nv-ok`, `--nv-bad`, `--nv-amber`, `--nv-track`, `--nv-outline`, `--nv-dashed`, `--nv-flat-input`, `--nv-glass-input`, `--nv-profile-glass-soft`, `--nv-profile-glass-edge`.
+  - Discover glass: `--nv-glass-tint` (violet-tinted chips and soft buttons), `--nv-glass-edge-strong`, `--nv-glass-fill`. Also `--nv-sub`, `--nv-star`, `--nv-scrim`.
+  - Profile-only: `--nv-ok`, `--nv-bad`, `--nv-amber`, `--nv-track`, `--nv-outline`, `--nv-dashed`, `--nv-flat-input`, `--nv-glass-input`, `--nv-glass-soft`, `--nv-glass-edge`.
   - Radii: `--nv-radius-chip`, `--nv-radius-pill`, `--nv-radius-card`, `--nv-radius-sheet`.
-- **Icons:** `Icon` takes an SVG path `d`. Discover paths are in `PATHS` and `TRADE_ICON[trade]`; profile paths are in `PROFILE_PATHS` (`pencil`, `bank`, `doc`, `card`, `briefcase`, `camera`, …). Tab icons: `HomeIcon`, `DiscoverIcon`, `ProfileIcon`.
+- **Icons:** `Icon` takes an SVG path `d`. All paths are in one `PATHS` (`PROFILE_PATHS` is the same object): trades, map, `pencil`, `bank`, `doc`, `card`, `briefcase`, `camera`, …. `TRADE_ICON[trade]` maps a trade to its path. Tab icons: `HomeIcon`, `DiscoverIcon`, `ProfileIcon`.
 
 ### Gotchas
 

@@ -58,9 +58,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "profiler": "node scripts/profiler-cli.mjs",
-    "profiler:server": "node scripts/profiler-server.mjs"
+    "lint": "expo lint"
   },
   "private": true
 }

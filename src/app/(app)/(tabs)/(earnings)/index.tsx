@@ -1,7 +1,7 @@
-import { sampleWorkerDetails } from "@/components/export/expo-worker-home";
+import { sampleWorkerDetails } from "@/components/worker-home";
 import EarningsDetail, {
   EarningsDetailProps,
-} from "@/components/export/expo-worker-home/details/EarningsDetail";
+} from "@/components/worker-home/details/EarningsDetail";
 import { useRouter } from "expo-router";
 
 export default function EarningsDetailSection() {

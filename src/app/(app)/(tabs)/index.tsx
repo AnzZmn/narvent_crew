@@ -2,17 +2,16 @@ import {
   HomeSkeleton,
   TabLoadGate,
   useTabData,
-} from "@/components/export/expo-tab-loading";
-import { SwipeTabs } from "@/components/export/expo-tabs/SwipeTabs";
+} from "@/components/tab-loading";
+import { SwipeTabs } from "@/components/tabs/SwipeTabs";
 import {
   sampleWorkerHome,
   WorkerHomeData,
   WorkerHomeFlow,
-} from "@/components/export/expo-worker-home";
-import { SettingsCarousel } from "@/components/export/expo-settings";
+} from "@/components/worker-home";
+import { SettingsCarousel } from "@/components/settings";
 import { useEffect, useState } from "react";
-import { useTabOverlay } from "@/components/export/expo-tabs/TabOverlay";
-import { supabase } from "@/lib/supabase";
+import { useTabOverlay } from "@/components/tabs/TabOverlay";
 
 // TODO: replace with the real API call; the delay stands in for network latency
 // so the skeleton is exercised while we're on sample data.
@@ -20,7 +19,7 @@ const fetchHome = async (): Promise<WorkerHomeData> => {
   await new Promise((r) => setTimeout(r, 700));
   return sampleWorkerHome;
 };
-const MARK = require("../../../components/export/expo-my-profile/assets/narvent-mark.png");
+const MARK = require("@/assets/images/narvent-mark.png");
 
 const logo: { mark: any; wordmark: any } = { mark: MARK, wordmark: null };
 

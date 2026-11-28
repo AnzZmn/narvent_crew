@@ -1,15 +1,15 @@
 // Copy to: app/(tabs)/_layout.tsx  (replaces the two-tab layout)
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCarouselTabTransition } from "@/components/export/expo-tab-carousel/CarouselTabTransition";
+import { useCarouselTabTransition } from "@/components/tab-carousel/CarouselTabTransition";
 import {
   TabOverlayContext,
   TabOverlayOpenContext,
-} from "@/components/export/expo-tabs/TabOverlay";
-import { Tab, TabBar } from "@/components/export/expo-discover";
+} from "@/components/tabs/TabOverlay";
+import { Tab, TabBar } from "@/components/ui";
 import { Platform } from "react-native";
-import TabBarAndroid from "@/components/export/expo-android-docked-tabbar/TabBarAndroid";
+import TabBarAndroid from "@/components/android-docked-tabbar/TabBarAndroid";
 
 /** route name ⇄ tab id */
 const ROUTE: Record<Tab, string> = {
