@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { C, font, useGlass } from "./theme";
 import type { TimeSlot } from "../types";
 
@@ -17,10 +17,11 @@ export default function TimePill({ slot, selected, onPress }: Props) {
       accessibilityLabel={slot.time + (slot.full ? ", full" : "")}
       style={[
         styles.pill,
-        selected ? styles.on : glass ? styles.glass : styles.flat,
+        glass ? styles.glass : styles.flat,
         slot.full && styles.full,
       ]}
     >
+      {selected && <View pointerEvents="none" style={styles.on} />}
       <Text
         style={[
           styles.time,
@@ -53,7 +54,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     rowGap: 2,
   },
-  on: { backgroundColor: C.violet, borderColor: C.violet },
+  // Selected fill is its own layer, mounted only while selected, instead of
+  // swapping the pill's own background/border colours (which left stale fills).
+  // inset -1 covers the pill's 1px border.
+  on: {
+    position: "absolute",
+    top: -1,
+    left: -1,
+    right: -1,
+    bottom: -1,
+    borderRadius: 14,
+    backgroundColor: C.violet,
+  },
   glass: {
     backgroundColor: "rgba(255,255,255,0.72)",
     borderColor: "rgba(255,255,255,0.95)",
