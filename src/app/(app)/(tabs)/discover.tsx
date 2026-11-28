@@ -10,7 +10,6 @@ import {
   TabLoadGate,
   useTabData,
 } from "@/components/tab-loading";
-import { SwipeTabs } from "@/components/tabs/SwipeTabs";
 import { useTabOverlay } from "@/components/tabs/TabOverlay";
 
 // TODO: replace with the real API call; the delay stands in for network latency
@@ -32,23 +31,21 @@ export default function DiscoverTab() {
   const { data, loading, ready } = useTabData(fetchJobs, { load: "focus" });
 
   return (
-    <SwipeTabs tab="discover">
-      <TabLoadGate
-        loading={loading}
-        ready={ready}
-        skeleton={<DiscoverSkeleton />}
-      >
-        {data && (
-          <DiscoverFlow
-            jobs={data}
-            // TODO: drop this once jobs are real, so the device location is used
-            userLocation={SAMPLE_USER}
-            areaLabel="near you"
-            hideTabBar // the layout draws the shared bar
-            onOverlayChange={setOverlay} // hides it while the job sheet is open
-          />
-        )}
-      </TabLoadGate>
-    </SwipeTabs>
+    <TabLoadGate
+      loading={loading}
+      ready={ready}
+      skeleton={<DiscoverSkeleton />}
+    >
+      {data && (
+        <DiscoverFlow
+          jobs={data}
+          // TODO: drop this once jobs are real, so the device location is used
+          userLocation={SAMPLE_USER}
+          areaLabel="near you"
+          hideTabBar // the layout draws the shared bar
+          onOverlayChange={setOverlay} // hides it while the job sheet is open
+        />
+      )}
+    </TabLoadGate>
   );
 }

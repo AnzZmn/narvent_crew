@@ -60,5 +60,8 @@
     "web": "expo start --web",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "patchedDependencies": {
+    "expo-router@57.0.28": "patches/expo-router@57.0.28.patch"
+  }
 }
