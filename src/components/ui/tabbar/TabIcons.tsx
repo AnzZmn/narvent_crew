@@ -49,3 +49,28 @@ export function ProfileIcon({filled, color, size = 23}: P) {
     </Svg>
   );
 }
+
+const BOARD = 'M7 4.6h10a1.6 1.6 0 0 1 1.6 1.6v13.2A1.6 1.6 0 0 1 17 21H7a1.6 1.6 0 0 1-1.6-1.6V6.2A1.6 1.6 0 0 1 7 4.6Z';
+const CLIP = 'M9.2 3h5.6v3.2H9.2z';
+const TICK = 'M9 12.8l2.2 2.2 4-4.2';
+
+/** Clipboard with a tick (Ongoing assignment). Filled = solid board with the tick and clip cut out in `cut`. */
+export function OngoingIcon({filled, color, size = 23, cut = '#FFFFFF'}: P & {cut?: string}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {filled ? (
+        <G>
+          <Path d={BOARD} fill={color} />
+          <Path d={TICK} stroke={cut} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={CLIP} fill={color} stroke={cut} strokeWidth={1.2} strokeLinejoin="round" />
+        </G>
+      ) : (
+        <G>
+          <Path d={BOARD} stroke={color} strokeWidth={STROKE} strokeLinejoin="round" />
+          <Path d={TICK} stroke={color} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={CLIP} fill="#FFFFFF" stroke={color} strokeWidth={1.5} strokeLinejoin="round" />
+        </G>
+      )}
+    </Svg>
+  );
+}

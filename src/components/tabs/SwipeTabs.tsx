@@ -6,7 +6,7 @@ import { useNavigation } from "expo-router";
 import { useTabOverlayOpen } from "./TabOverlay";
 
 /** Tab order, left → right. Swipe left goes to the next tab, swipe right to the previous one. */
-const ORDER = ["index", "discover", "profile"] as const;
+const ORDER = ["index", "discover", "assignment", "profile"] as const;
 type TabName = (typeof ORDER)[number];
 
 const DISTANCE = 60; // px of horizontal travel to count as a swipe

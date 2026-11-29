@@ -1,29 +1,35 @@
 import { useEffect, useState } from 'react';
-import {Animated, Pressable, StyleSheet, View} from 'react-native';
+import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {BlurView} from 'expo-blur';
 import GradientFill from '../GradientFill';
 import {C, useGlass} from '../theme';
-import {DiscoverIcon, HomeIcon, ProfileIcon} from './TabIcons';
+import {DiscoverIcon, HomeIcon, OngoingIcon, ProfileIcon} from './TabIcons';
 
-export type Tab = 'home' | 'discover' | 'profile';
-export const TABS: Tab[] = ['home', 'discover', 'profile'];
+export type Tab = 'home' | 'discover' | 'ongoing' | 'profile';
+export const TABS: Tab[] = ['home', 'discover', 'ongoing', 'profile'];
 
-const LABELS: Record<Tab, string> = {home: 'Home', discover: 'Discover work', profile: 'Profile'};
+const LABELS: Record<Tab, string> = {home: 'Home', discover: 'Discover work', ongoing: 'Ongoing assignment', profile: 'Profile'};
 
-type Props = {active: Tab; onChange: (tab: Tab) => void; bottom: number};
+type Props = {
+  active: Tab;
+  onChange: (tab: Tab) => void;
+  bottom: number;
+  /** red "!" badge on a tab, e.g. {ongoing: true} while an assignment is live */
+  alerts?: Partial<Record<Tab, boolean>>;
+};
 
 const SLOT = 58;
 const GAP = 6;
 const PAD = 7;
-export const TAB_BAR_WIDTH = PAD * 2 + SLOT * 3 + GAP * 2; // 200
+export const TAB_BAR_WIDTH = PAD * 2 + SLOT * TABS.length + GAP * (TABS.length - 1); // 264
 export const TAB_BAR_HEIGHT = 58;
 
 /**
- * Three-tab pill: Home · Discover (centre) · Profile. The highlight springs between slots; each icon
+ * Four-tab pill: Home · Discover · Ongoing · Profile. The highlight springs between slots; each icon
  * cross-fades outline → filled as the highlight passes over it.
  * iOS: frosted pill, clear-glass highlight, ink icon. Android: white pill, violet highlight, white icon.
  */
-export default function TabBar({active, onChange, bottom}: Props) {
+export default function TabBar({active, onChange, bottom, alerts}: Props) {
   const glass = useGlass();
   const idx = TABS.indexOf(active);
   const [x] = useState(() => new Animated.Value(idx));
@@ -32,12 +38,20 @@ export default function TabBar({active, onChange, bottom}: Props) {
     Animated.spring(x, {toValue: idx, friction: 7, tension: 90, useNativeDriver: true}).start();
   }, [idx, x]);
 
-  const translateX = x.interpolate({inputRange: [0, 1, 2], outputRange: [0, SLOT + GAP, (SLOT + GAP) * 2]});
+  const translateX = x.interpolate({inputRange: TABS.map((_, i) => i), outputRange: TABS.map((_, i) => (SLOT + GAP) * i)});
   const onColor = glass ? C.ink : C.white;
   const cut = glass ? C.white : C.violet;
 
   const icon = (t: Tab, filled: boolean, color: string) =>
-    t === 'home' ? <HomeIcon filled={filled} color={color} /> : t === 'discover' ? <DiscoverIcon filled={filled} color={color} cut={cut} /> : <ProfileIcon filled={filled} color={color} />;
+    t === 'home' ? (
+      <HomeIcon filled={filled} color={color} />
+    ) : t === 'discover' ? (
+      <DiscoverIcon filled={filled} color={color} cut={cut} />
+    ) : t === 'ongoing' ? (
+      <OngoingIcon filled={filled} color={color} cut={cut} />
+    ) : (
+      <ProfileIcon filled={filled} color={color} />
+    );
 
   const indicator = glass ? (
     <View style={[styles.indicatorFill, styles.indicatorGlass]}>
@@ -64,12 +78,17 @@ export default function TabBar({active, onChange, bottom}: Props) {
               onPress={() => onChange(t)}
               style={styles.slot}
               accessibilityRole="tab"
-              accessibilityLabel={LABELS[t]}
+              accessibilityLabel={alerts?.[t] ? `${LABELS[t]}, needs attention` : LABELS[t]}
               accessibilityState={{selected: active === t}}>
               <Animated.View style={[styles.icon, {opacity: off}]}>{icon(t, false, C.navIdle)}</Animated.View>
               <Animated.View style={[styles.icon, {opacity: on, transform: [{scale: on.interpolate({inputRange: [0, 1], outputRange: [1, 1.1]})}]}]}>
                 {icon(t, true, onColor)}
               </Animated.View>
+              {alerts?.[t] && (
+                <View pointerEvents="none" style={styles.badge}>
+                  <Text style={styles.badgeText}>!</Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -117,4 +136,18 @@ const styles = StyleSheet.create({
   slots: {flex: 1, flexDirection: 'row', columnGap: GAP},
   slot: {width: SLOT, height: 44, alignItems: 'center', justifyContent: 'center'},
   icon: {position: 'absolute'},
+  badge: {
+    position: 'absolute',
+    top: -1,
+    right: 8,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: C.dangerText,
+    borderWidth: 2,
+    borderColor: C.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {color: C.white, fontSize: 10, lineHeight: 12, fontWeight: '800'},
 });

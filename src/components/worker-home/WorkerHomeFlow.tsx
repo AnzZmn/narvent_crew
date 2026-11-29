@@ -16,6 +16,8 @@ import CompletedWorksDetail from "./details/CompletedWorksDetail";
 import PerformanceDetail from "./details/PerformanceDetail";
 import EarningsDetail from "./details/EarningsDetail";
 import ChatbotDetail from "./details/ChatbotDetail";
+import AvailabilityDetail from "./details/AvailabilityDetail";
+import EarningsPayoutsDetail from "./details/EarningsPayoutsDetail";
 import { Variant, VariantContext } from "../ui/theme";
 import {
   sampleWorkerDetails,
@@ -23,6 +25,8 @@ import {
   WorkerDetailsData,
   WorkerHomeData,
   PaymentEntry,
+  Availability,
+  payoutToPayment,
 } from "./types";
 
 export type DetailRoute =
@@ -31,11 +35,17 @@ export type DetailRoute =
   | "completed"
   | "performance"
   | "earnings"
-  | "chat";
+  | "chat"
+  | "availability"
+  | "payouts";
 
 type Props = Pick<
   WorkerHomeProps,
-  "activeTab" | "onTabChange" | "hideTabBar" | "onMenu" | "onOpenRating"
+  | "activeTab"
+  | "onTabChange"
+  | "hideTabBar"
+  | "onOpenSettings"
+  | "onVerify"
 > & {
   home?: WorkerHomeData;
   details?: WorkerDetailsData;
@@ -48,6 +58,8 @@ type Props = Pick<
   onChatSend?: (text: string) => Promise<string | void> | string | void;
   /** real map for the Ongoing Work detail */
   map?: React.ReactNode;
+  /** availability changed from the Home card switch or saved in the editor */
+  onSaveAvailability?: (value: Availability) => void;
   /** fires true when a detail screen opens, false when it closes (hide a navigator tab bar) */
   onOverlayChange?: (open: boolean) => void;
 };
@@ -64,9 +76,24 @@ export default function WorkerHomeFlow({
   onChatSend,
   map,
   onOverlayChange,
+  onSaveAvailability,
   ...homeProps
 }: Props) {
   const [route, setRoute] = useState<DetailRoute | null>(null);
+  const [availability, setAvailability] = useState(home.availability);
+  // a refetch with new server data replaces local edits (adjusted during render, not in an effect)
+  const [seenAvailability, setSeenAvailability] = useState(home.availability);
+  if (seenAvailability !== home.availability) {
+    setSeenAvailability(home.availability);
+    setAvailability(home.availability);
+  }
+  const saveAvailability = useCallback(
+    (v: Availability) => {
+      setAvailability(v);
+      onSaveAvailability?.(v);
+    },
+    [onSaveAvailability],
+  );
   const [payment, setPayment] = useState<PaymentEntry | null>(null);
   const close = useCallback(() => {
     setRoute(null);
@@ -113,7 +140,8 @@ export default function WorkerHomeFlow({
         return (
           <CompletedWorksDetail works={details.completed} onBack={close} />
         );
-      case "performance":
+        {
+          /* case "performance":
         return (
           <PerformanceDetail
             score={home.performance.score}
@@ -122,13 +150,31 @@ export default function WorkerHomeFlow({
             activity={details.performance.activity}
             onBack={close}
           />
-        );
+        );*/
+        }
       case "earnings":
         return (
           <EarningsDetail
             earnings={details.earnings}
             onBack={close}
             onMonthPress={onMonthPress}
+          />
+        );
+      case "payouts":
+        return (
+          <EarningsPayoutsDetail
+            data={details.payouts}
+            onBack={close}
+            onMonthPress={onMonthPress}
+            onPressPayout={(item) => openPayment(payoutToPayment(item))}
+          />
+        );
+      case "availability":
+        return (
+          <AvailabilityDetail
+            value={availability}
+            onBack={close}
+            onSave={saveAvailability}
           />
         );
       case "chat":
@@ -151,16 +197,13 @@ export default function WorkerHomeFlow({
           {...homeProps}
           data={home}
           variant={look}
-          onUploadProof={onUploadProof}
-          onOpenOngoing={() => setRoute("ongoing")}
-          onOpenPayments={() => setRoute("payments")}
-          onOpenCompleted={() => setRoute("completed")}
-          onOpenPerformance={() => setRoute("performance")}
-          onOpenEarnings={() => setRoute("earnings")}
-          onOpenChat={() => setRoute("chat")}
+          availability={availability}
+          onAvailabilityChange={saveAvailability}
+          onOpenEarnings={() => setRoute("payouts")}
+          onOpenAvailability={() => setRoute("availability")}
         />
         {detail && <View style={StyleSheet.absoluteFill}>{detail}</View>}
-        {route === "payments" && payment && (
+        {(route === "payments" || route === "payouts") && payment && (
           <View style={StyleSheet.absoluteFill}>
             <PaymentBreakdownDetail payment={payment} onBack={closePayment} />
           </View>

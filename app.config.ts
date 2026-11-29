@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       bundleIdentifier: "com.narvent.narventcrew",
       infoPlist: {
         NSLocationWhenInUseUsageDescription:
-          "Narvent uses your location to show work near you",
+          "Narvent uses your location to show work near you and to geotag your sign-in, sign-off and proof photos",
       },
     },
 
@@ -78,7 +78,17 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         "expo-location",
         {
           locationWhenInUsePermission:
-            "Narvent uses your location to show work near you",
+            "Narvent uses your location to show work near you and to geotag your sign-in, sign-off and proof photos",
+        },
+      ],
+      [
+        "expo-image-picker",
+        {
+          cameraPermission:
+            "Narvent uses the camera for your sign-in and sign-off selfies and job proof photos",
+          photosPermission:
+            "Narvent lets you upload proof photos for your assignment from your gallery",
+          microphonePermission: false,
         },
       ],
       [

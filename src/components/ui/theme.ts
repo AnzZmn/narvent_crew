@@ -73,6 +73,9 @@ export const C = {
   amber: "#F2B544",
   pendingBg: "#FFF4C2",
   pendingText: "#8A6A00",
+  /** "Paid" status chip */
+  paidBg: "#E3F3EA",
+  paidText: "#1F6E44",
   star: "#F5A524",
   /** worker-home rating star */
   starYellow: "#FFEE00",

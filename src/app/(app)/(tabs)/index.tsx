@@ -88,7 +88,10 @@ export default function HomeTab() {
             <WorkerHomeFlow
               home={data}
               hideTabBar
-              onMenu={openSettings}
+              onOpenSettings={openSettings}
+              onSaveAvailability={(value) => {
+                /* TODO: persist availability */
+              }}
               onOverlayChange={setDetailOpen}
             />
           )}

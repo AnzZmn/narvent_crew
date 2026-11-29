@@ -11,5 +11,7 @@ export {default as CompletedWorksDetail} from './details/CompletedWorksDetail';
 export {default as PerformanceDetail} from './details/PerformanceDetail';
 export {default as EarningsDetail} from './details/EarningsDetail';
 export {default as ChatbotDetail} from './details/ChatbotDetail';
+export {default as AvailabilityDetail} from './details/AvailabilityDetail';
+export {default as EarningsPayoutsDetail} from './details/EarningsPayoutsDetail';
 
 export * from './types';

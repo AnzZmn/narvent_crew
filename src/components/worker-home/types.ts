@@ -1,3 +1,6 @@
+import type {Trade} from '../discover/types';
+import {inr} from './components/money';
+
 export type Stat = {label: string; value: string};
 
 export type OngoingWork = {
@@ -52,8 +55,50 @@ export type ChatItem =
   | {id: string; kind: 'message'; from: 'bot' | 'me'; text: string}
   | {id: string; kind: 'replies'; options: string[]};
 
+/** One submitted assignment and its payout. Status lives in breakdown.route.payoutStatus. */
+export type PayoutItem = {
+  id: string;
+  title: string;
+  trade: Trade;
+  /** e.g. "22 Nov" */
+  date: string;
+  location: string;
+  hours: number;
+  breakdown: PaymentBreakdown;
+};
+
+/** PaymentBreakdownDetail's shape for a payout row. Processing and failed payouts show as pending (money still owed). */
+export function payoutToPayment(item: PayoutItem): PaymentEntry {
+  const s = item.breakdown.route.payoutStatus;
+  return {
+    id: item.id,
+    title: item.title,
+    amount: inr(item.breakdown.net),
+    meta: `${item.date} · ${item.location} · ${item.hours} hr`,
+    status: s === 'paid' ? 'paid' : s === 'cancelled' ? 'cancelled' : 'pending',
+    breakdown: item.breakdown,
+  };
+}
+
+export type PayoutMonth = {
+  /** e.g. "November 2026" */
+  month: string;
+  items: PayoutItem[];
+};
+
+export type EarningsPayoutsData = {
+  /** month in the summary card's picker, e.g. "Nov 2026" */
+  monthLabel: string;
+  /** e.g. "1–30 Nov" */
+  rangeLabel: string;
+  nextPayout?: {amount: number; date: string; laterAmount?: number; laterDate?: string; method: string};
+  /** newest month first; the first month feeds the summary card */
+  history: PayoutMonth[];
+};
+
 export type WorkerDetailsData = {
   payments: PaymentEntry[];
+  payouts: EarningsPayoutsData;
   completed: CompletedWork[];
   performance: {description: string; activity: ActivityNote[]};
   earnings: {total: string; month: string; max: number; days: DayPayout[]; activity: ActivityNote[]};
@@ -71,8 +116,40 @@ export type CompletedWork = {
   travel: string;
 };
 
+/** One period on the Home earnings card. Amounts in whole rupees. */
+export type EarningsPeriod = {
+  /** e.g. "This week · 23–29 Nov" */
+  label: string;
+  earned: number;
+  goal: number;
+  pending: number;
+  /** days (week) or weeks (month) */
+  bars: {label: string; value: number}[];
+  /** bar drawn in solid violet (today / current week) */
+  highlight?: number;
+};
+
+/** Time ranges for one weekday, e.g. "9:00 AM – 5:00 PM". */
+export type DaySchedule = {on: boolean; slots: string[]};
+
+export type Availability = {
+  /** master switch: off pauses all new job requests */
+  available: boolean;
+  /** 7 entries, Sunday first (matches Date#getDay) */
+  week: DaySchedule[];
+};
+
 export type WorkerHomeData = {
   name: string;
+  photoUri?: string;
+  verified: boolean;
+  /** shown under the name, e.g. "Electrician · Kochi" */
+  headline?: string;
+  earningsGoal: {week: EarningsPeriod; month: EarningsPeriod};
+  /** e.g. "Today, 2 PM"; omit when nothing is booked */
+  nextJob?: string;
+  hoursThisWeek: number;
+  availability: Availability;
   performance: {score: number; label: string};
   earnings: {monthTotal: string; bars: number[]};
   rating: {value: number; subtitle: string};
@@ -85,6 +162,40 @@ export type WorkerHomeData = {
 /** Mockup content — replace with API data. */
 export const sampleWorkerHome: WorkerHomeData = {
   name: 'Adhil ck',
+  verified: true,
+  headline: 'Electrician · Kochi',
+  earningsGoal: {
+    week: {
+      label: 'This week',
+      earned: 2150,
+      goal: 3000,
+      pending: 700,
+      bars: [['M', 450], ['T', 300], ['W', 600], ['T', 0], ['F', 800], ['S', 0], ['S', 0]].map(([label, value]) => ({label: label as string, value: value as number})),
+      highlight: 4,
+    },
+    month: {
+      label: 'This month',
+      earned: 7950,
+      goal: 10000,
+      pending: 1200,
+      bars: [['W1', 1800], ['W2', 2200], ['W3', 1800], ['W4', 2150]].map(([label, value]) => ({label: label as string, value: value as number})),
+      highlight: 3,
+    },
+  },
+  nextJob: 'Today, 2 PM',
+  hoursThisWeek: 18,
+  availability: {
+    available: true,
+    week: [
+      {on: false, slots: []},
+      {on: true, slots: ['9:00 AM – 5:00 PM', '7:00 PM – 11:00 PM']},
+      {on: true, slots: ['9:00 AM – 1:00 PM']},
+      {on: true, slots: ['11:00 AM – 5:00 PM']},
+      {on: true, slots: ['9:00 AM – 5:00 PM']},
+      {on: true, slots: ['2:00 PM – 8:00 PM']},
+      {on: false, slots: []},
+    ],
+  },
   performance: {score: 64, label: 'average'},
   earnings: {monthTotal: '₹ 7,950', bars: [86, 60, 50, 46, 100, 66, 86, 50, 16, 38, 36, 20, 10, 16, 36]},
   rating: {value: 3.5, subtitle: 'Lulu work'},
@@ -148,8 +259,47 @@ export function buildBreakdown(b: BreakdownInput): PaymentBreakdown {
   };
 }
 
+const UPI = 'UPI ••42';
+const payout = (id: string, title: string, trade: Trade, date: string, location: string, hours: number, b: BreakdownInput): PayoutItem => ({
+  id,
+  title,
+  trade,
+  date,
+  location,
+  hours,
+  breakdown: buildBreakdown({method: UPI, ...b}),
+});
+
+const samplePayouts: EarningsPayoutsData = {
+  monthLabel: 'Nov 2026',
+  rangeLabel: '1–30 Nov',
+  nextPayout: {amount: 500, date: '1 Dec', laterAmount: 700, laterDate: '2 Dec', method: UPI},
+  history: [
+    {
+      month: 'November 2026',
+      items: [
+        payout('n7', 'Electrical Maintenance', 'Electrical', '27 Nov', 'Ernakulam', 4, {base: 550, travel: 100, food: 50, paid: 0, fee: 80, status: 'pending', expected: '2 Dec'}),
+        payout('n6', 'Furniture Assembly', 'Carpentry', '25 Nov', 'Kakkanad', 3, {base: 350, travel: 100, food: 50, paid: 0, fee: 60, status: 'processing', clientDate: '26 Nov', expected: '1 Dec'}),
+        payout('n5', 'Installation Work', 'Electrical', '22 Nov', 'Kochi', 8, {base: 2200, travel: 150, food: 100, bonus: 200, deductions: 50, paid: 2600, fee: 290, status: 'paid', clientDate: '23 Nov', expected: '24 Nov', actual: '24 Nov', ref: 'NRV-PO-N5-2611'}),
+        payout('n4', 'Carpentry Work', 'Carpentry', '18 Nov', 'Kochi', 5, {base: 950, travel: 100, food: 50, paid: 1100, fee: 120, status: 'paid', clientDate: '19 Nov', actual: '20 Nov', ref: 'NRV-PO-N4-2611'}),
+        payout('n3', 'Painting Work', 'Painting', '14 Nov', 'Thrissur', 6, {base: 550, travel: 100, food: 50, paid: 700, fee: 80, status: 'paid', clientDate: '15 Nov', actual: '16 Nov', ref: 'NRV-PO-N3-2611'}),
+        payout('n2', 'Bathroom Leak Repair', 'Plumbing', '10 Nov', 'Panampilly Nagar', 2, {base: 500, travel: 100, food: 50, paid: 650, fee: 70, status: 'paid', clientDate: '11 Nov', actual: '12 Nov', ref: 'NRV-PO-N2-2611'}),
+        payout('n1', 'Rewiring, 1BHK', 'Electrical', '6 Nov', 'Kadavanthra', 6, {base: 1550, travel: 100, food: 50, paid: 1700, fee: 190, status: 'paid', clientDate: '7 Nov', actual: '8 Nov', ref: 'NRV-PO-N1-2611'}),
+      ],
+    },
+    {
+      month: 'October 2026',
+      items: [
+        payout('o2', 'Delivery Work', 'Helper', '28 Oct', 'Thrissur', 5, {base: 350, travel: 100, food: 50, paid: 500, fee: 60, status: 'paid', clientDate: '29 Oct', actual: '30 Oct', ref: 'NRV-PO-O2-2610'}),
+        payout('o1', 'Painting Work', 'Painting', '21 Oct', 'Kochi', 7, {base: 700, travel: 100, food: 50, paid: 850, fee: 90, status: 'paid', clientDate: '22 Oct', actual: '23 Oct', ref: 'NRV-PO-O1-2610'}),
+      ],
+    },
+  ],
+};
+
 /** Mockup content for the detail screens — replace with API data. */
 export const sampleWorkerDetails: WorkerDetailsData = {
+  payouts: samplePayouts,
   payments: [
     {id: 'p1', title: 'Painting Work', amount: '₹ 700', meta: 'March 15', status: 'paid',
       breakdown: buildBreakdown({base: 500, travel: 100, food: 50, bonus: 50, paid: 700, fee: 30, status: 'paid', clientDate: '15 Mar 2026', expected: '18 Mar 2026', actual: '18 Mar 2026', ref: 'NRT-3C71D'})},

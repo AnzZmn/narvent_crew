@@ -5,12 +5,7 @@ import PageHeader, { HEADER_H } from "../profile-v2/components/PageHeader";
 import ScreenBackground from "../ui/ScreenBackground";
 import Segmented from "../profile-v2/components/Segmented";
 import SoftPill from "../profile-v2/components/SoftPill";
-import {
-  C,
-  Variant,
-  VariantContext,
-  font,
-} from "../ui/theme";
+import { C, Variant, VariantContext, font } from "../ui/theme";
 import { PROFILE_TABS } from "../profile-v2/profileRows";
 import { Bone, ShimmerProvider } from "./Shimmer";
 
@@ -81,16 +76,6 @@ export default function ProfileSkeleton({
                 ))}
               </View>
               <Bone height={46} radius={23} style={styles.qr} />
-            </Card>
-
-            {/* CompletionCard */}
-            <Card radius={16} style={styles.completion}>
-              <View style={styles.titleRow}>
-                <Text style={styles.title}>Profile completion</Text>
-                <Bone width={34} height={13} radius={6} />
-              </View>
-              <View style={styles.track} />
-              <Bone width="62%" height={9} radius={4} style={styles.sub} />
             </Card>
 
             <Segmented

@@ -17,4 +17,4 @@ export {
   TAB_BAR_WIDTH,
 } from "./tabbar/TabBar";
 export type { Tab } from "./tabbar/TabBar";
-export { HomeIcon, DiscoverIcon, ProfileIcon } from "./tabbar/TabIcons";
+export { HomeIcon, DiscoverIcon, OngoingIcon, ProfileIcon } from "./tabbar/TabIcons";

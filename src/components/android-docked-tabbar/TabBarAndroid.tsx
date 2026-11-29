@@ -3,8 +3,8 @@ import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, G, Path } from "react-native-svg";
 
-export type Tab = "home" | "discover" | "profile";
-export const TABS: Tab[] = ["home", "discover", "profile"];
+export type Tab = "home" | "discover" | "ongoing" | "profile";
+export const TABS: Tab[] = ["home", "discover", "ongoing", "profile"];
 
 /** Height of the tab row, excluding the bottom (gesture / 3-button) inset. */
 export const ANDROID_TAB_ROW_HEIGHT = 66;
@@ -24,11 +24,13 @@ const C = {
   labelOn: "#1E1440",
   labelOff: "#5E5980",
   white: "#FFFFFF",
+  alert: "#C4363A",
 };
 
 const DEFAULT_LABELS: Record<Tab, string> = {
   home: "Home",
   discover: "Discover",
+  ongoing: "Ongoing",
   profile: "Profile",
 };
 
@@ -38,6 +40,8 @@ type Props = {
   labels?: Partial<Record<Tab, string>>;
   /** Override the bottom inset (defaults to the safe-area inset). */
   bottomInset?: number;
+  /** red "!" badge on a tab, e.g. {ongoing: true} while an assignment is live */
+  alerts?: Partial<Record<Tab, boolean>>;
 };
 
 /**
@@ -50,6 +54,7 @@ export default function TabBarAndroid({
   onChange,
   labels,
   bottomInset,
+  alerts,
 }: Props) {
   const insets = useSafeAreaInsets();
   const inset = Math.max(bottomInset ?? insets.bottom, 8);
@@ -67,6 +72,7 @@ export default function TabBarAndroid({
             tab={t}
             label={names[t]}
             selected={t === active}
+            alert={!!alerts?.[t]}
             onPress={() => onChange(t)}
           />
         ))}
@@ -79,11 +85,13 @@ function TabItem({
   tab,
   label,
   selected,
+  alert,
   onPress,
 }: {
   tab: Tab;
   label: string;
   selected: boolean;
+  alert: boolean;
   onPress: () => void;
 }) {
   const v = useRef(new Animated.Value(selected ? 1 : 0)).current;
@@ -110,7 +118,7 @@ function TabItem({
         radius: 40,
       }}
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={alert ? `${label}, needs attention` : label}
       accessibilityState={{ selected }}
     >
       <View style={styles.iconWrap}>
@@ -124,6 +132,11 @@ function TabItem({
         <Animated.View style={[styles.icon, { opacity: v }]}>
           <TabIcon tab={tab} filled color={C.iconOn} />
         </Animated.View>
+        {alert && (
+          <View pointerEvents="none" style={styles.badge}>
+            <Animated.Text style={styles.badgeText}>!</Animated.Text>
+          </View>
+        )}
       </View>
       <View style={styles.labelWrap}>
         <Animated.Text
@@ -146,6 +159,10 @@ function TabItem({
 const HOME =
   "M4 10.4 12 4l8 6.4V20a.9.9 0 0 1-.9.9h-4.3v-6h-5.6v6H4.9A.9.9 0 0 1 4 20v-9.6Z";
 const NEEDLE = "m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z";
+const BOARD =
+  "M7 4.6h10a1.6 1.6 0 0 1 1.6 1.6v13.2A1.6 1.6 0 0 1 17 21H7a1.6 1.6 0 0 1-1.6-1.6V6.2A1.6 1.6 0 0 1 7 4.6Z";
+const CLIP = "M9.2 3h5.6v3.2H9.2z";
+const TICK = "M9 12.8l2.2 2.2 4-4.2";
 
 function TabIcon({
   tab,
@@ -184,6 +201,20 @@ function TabIcon({
               strokeWidth={1.6}
               strokeLinejoin="round"
             />
+          </G>
+        ))}
+      {tab === "ongoing" &&
+        (filled ? (
+          <G>
+            <Path d={BOARD} fill={color} />
+            <Path d={TICK} stroke={C.white} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+            <Path d={CLIP} fill={color} stroke={C.white} strokeWidth={1.2} strokeLinejoin="round" />
+          </G>
+        ) : (
+          <G>
+            <Path d={BOARD} stroke={color} strokeWidth={1.7} strokeLinejoin="round" />
+            <Path d={TICK} stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+            <Path d={CLIP} fill={C.surface} stroke={color} strokeWidth={1.5} strokeLinejoin="round" />
           </G>
         ))}
       {tab === "profile" &&
@@ -242,6 +273,20 @@ const styles = StyleSheet.create({
     backgroundColor: C.indicator,
   },
   icon: { position: "absolute", width: 22, height: 22 },
+  badge: {
+    position: "absolute",
+    top: -6,
+    right: 8,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: C.alert,
+    borderWidth: 2,
+    borderColor: C.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: C.white, fontSize: 10, lineHeight: 12, fontWeight: "800" },
   labelWrap: { alignItems: "center" },
   label: {
     fontFamily: "DMSans_500Medium",
