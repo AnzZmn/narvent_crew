@@ -76,6 +76,72 @@ export const C = {
   /** "Paid" status chip */
   paidBg: "#E3F3EA",
   paidText: "#1F6E44",
+  /** Booked job (Discover card + map pin). booked: solid green, white text passes 4.5:1 */
+  booked: "#1F7A4C",
+  /** gradient top for booked buttons (glass) */
+  bookedTop: "#2E9A63",
+  /** card background: a clean mint, light enough that the green accents carry the colour */
+  bookedBg: "#F4FBF7",
+  bookedLine: "#A6D9BC",
+  /** icon tile, soft chips and soft buttons */
+  bookedTile: "#DDF2E6",
+  /** secondary text on bookedBg (≈6:1) */
+  bookedSub: "#3E6A53",
+  /**
+   * Booking waiting for HR approval: a calm "in review" blue, apart from the violet theme,
+   * green (approved), red (declined) and amber (Home alert).
+   * awaiting: solid, white text ≈6:1; also the accent text on awaitingBg (≈5.7:1)
+   */
+  awaiting: "#1D5FB8",
+  /** gradient top for awaiting buttons (glass) */
+  awaitingTop: "#2D6CC6",
+  awaitingBg: "#F4F8FE",
+  awaitingLine: "#A9C8EE",
+  /** icon tile, soft chips, soft buttons and the Ongoing notice */
+  awaitingTile: "#DDEBFB",
+  /** secondary text on awaitingBg / awaitingTile (≈7:1) */
+  awaitingSub: "#24497A",
+  /**
+   * Home "Your availability": the one teal card on Home, a hue no other surface uses
+   * (violet theme, green approved, blue awaiting, red declined, amber Home alert).
+   */
+  availBg: "#ECF8F6",
+  availLine: "#9ED8D0",
+  /** day pills, the slots box and the edit button on availBg */
+  availRaised: "#FFFFFF",
+  /** slot chips and the icon tile */
+  availTile: "#D6F1EC",
+  /** secondary text on availBg (6.7:1) and on white (7.2:1) */
+  availSub: "#2F5F5A",
+  /** switch on, selected day, slot text, icons. White on it 6.5:1; on availTile 5.4:1 */
+  availAccent: "#0B6A63",
+  /** weekday on the selected (availAccent) day pill (5.5:1) */
+  availOnAccent: "#DDF0EE",
+  /** switch track when off */
+  availOff: "#B9DCD6",
+  /**
+   * Amber "needs your attention": the Home next-job alert.
+   * attnInk on attnBg 10.2:1, attnText on attnBg 6.7:1, attnInk on attnTile 8.2:1.
+   */
+  /**
+   * Profile cover band: deep indigo → violet → magenta, diagonal (indigo top-right, where the white
+   * edit button sits: 9.2:1). Magenta appears nowhere else, so the profile header stands apart.
+   */
+  coverFrom: "#1E1660",
+  coverMid: "#5B21B6",
+  coverTo: "#C026D3",
+  /**
+   * Coordinator portal "people have arrived": a solid deep-violet card, the one filled card on
+   * the portal. White on arrived 9.0:1, arrivedSub 7.0:1, lime ping 6.8:1.
+   */
+  arrived: "#4B2BB8",
+  arrivedSub: "rgba(255,255,255,0.86)",
+  arrivedRaised: "rgba(255,255,255,0.16)",
+  attnBg: "#FFF1C7",
+  attnBorder: "#F2B544",
+  attnTile: "#FBD675",
+  attnInk: "#4A3700",
+  attnText: "#6B5000",
   star: "#F5A524",
   /** worker-home rating star */
   starYellow: "#FFEE00",

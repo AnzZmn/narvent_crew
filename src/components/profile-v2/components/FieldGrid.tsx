@@ -7,6 +7,8 @@ type Props = {
   editing: boolean;
   onChange: (key: string, value: string) => void;
   onToggle: (key: string) => void;
+  /** picker rows (FieldRow.picker) call this to open their options */
+  onPick?: (key: string) => void;
 };
 
 /** Two-column grid of FieldCells inside a card. Full-width rows span both columns. */
@@ -15,6 +17,7 @@ export default function FieldGrid({
   editing,
   onChange,
   onToggle,
+  onPick,
 }: Props) {
   return (
     <Card style={styles.card}>
@@ -32,6 +35,7 @@ export default function FieldGrid({
               last={last}
               onChange={onChange}
               onToggle={onToggle}
+              onPick={onPick}
             />
           );
         })}

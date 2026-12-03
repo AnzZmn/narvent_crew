@@ -10,8 +10,11 @@ import {
   WorkerHomeFlow,
 } from "@/components/worker-home";
 import { SettingsCarousel } from "@/components/settings";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { router } from "expo-router";
 import { useTabOverlay } from "@/components/tabs/TabOverlay";
+import { useBookedWorks } from "@/components/ongoing";
+import { slotStart } from "@/components/discover";
 
 // TODO: replace with the real API call; the delay stands in for network latency
 // so the skeleton is exercised while we're on sample data.
@@ -58,6 +61,34 @@ export default function HomeTab() {
     setOverlay(detailOpen || settingsShown);
   }, [detailOpen, settingsShown, setOverlay]);
 
+  // "Next job" alert on Home while a work is booked or in progress (amber tile → Ongoing tab).
+  // Approved works come first; a booking still waiting for HR says so.
+  const { works, startedWork } = useBookedWorks();
+  const nextJob = useMemo(() => {
+    const open = () => router.navigate("/assignment");
+    if (startedWork)
+      return {
+        value: "Ongoing now",
+        label: startedWork.job.title,
+        onPress: open,
+      };
+    const approved = works.find((w) => w.booking.status === "approved");
+    if (approved)
+      return {
+        value: slotStart(approved.job),
+        label: "Next job",
+        onPress: open,
+      };
+    const pending = works.find((w) => w.booking.status === "pending");
+    if (pending)
+      return {
+        value: slotStart(pending.job),
+        label: "Awaiting HR",
+        onPress: open,
+      };
+    return null;
+  }, [works, startedWork]);
+
   const openSettings = () => {
     setSettingsShown(true); // hide the tab bar right away
     setSettingsOpen(true);
@@ -87,6 +118,7 @@ export default function HomeTab() {
           {data && (
             <WorkerHomeFlow
               home={data}
+              nextJob={nextJob}
               hideTabBar
               onOpenSettings={openSettings}
               onSaveAvailability={(value) => {

@@ -1,166 +1,64 @@
 import { Linking } from "react-native";
-import type {
-  SettingsPage,
-  SettingsPageId,
-  SettingsRowDef,
-  SettingsUser,
-} from "./types";
+import { PRIVACY_BLOCKS } from "./content/privacy";
+import { TERMS_BLOCKS } from "./content/terms";
+import type { SettingsPage, SettingsPageId, SettingsRowDef } from "./types";
 
-export const sampleUser: SettingsUser = {
-  name: "Adhil ck",
-  phone: "+91 98765 43210",
-  initials: "AC",
-  verified: true,
-};
-
-export const ACCOUNT_ROWS: SettingsRowDef[] = [
+export const SETTINGS_ROWS: SettingsRowDef[] = [
   {
-    id: "profile",
-    icon: "user",
-    label: "My Profile",
-    sub: "Name, phone, address",
+    id: "notifications",
+    icon: "bell",
+    label: "Notifications",
+    sub: "Manage work alerts and updates",
+    tile: "#E8F0FE",
+    ink: "#2563EB",
   },
-  {
-    id: "payment",
-    icon: "bank",
-    label: "Edit Payment Details",
-    sub: "Bank account, UPI ID",
-  },
-  { id: "docs", icon: "doc", label: "Documents", sub: "Aadhaar, PAN, ID card" },
-];
-
-export const ABOUT_ROWS: SettingsRowDef[] = [
   {
     id: "about",
     icon: "info",
     label: "About Narvent",
-    sub: "Who we are and how payouts work",
+    sub: "Learn about the platform",
+    tile: "#E4F5EA",
+    ink: "#15803D",
   },
   {
     id: "terms",
-    icon: "list",
-    label: "Terms and Conditions",
-    sub: "Rules for using Narvent",
+    icon: "doc",
+    label: "Terms & Conditions",
+    sub: "Terms of using Narvent",
+    tile: "#FFF0E0",
+    ink: "#C2410C",
   },
   {
     id: "privacy",
     icon: "shield",
     label: "Privacy Policy",
-    sub: "How we handle your data",
+    sub: "How your information is handled",
+    tile: "#F1E8FF",
+    ink: "#7D3BFF",
   },
   {
     id: "contact",
-    icon: "phoneAlt",
+    icon: "headset",
     label: "Contact Us",
-    sub: "Call, WhatsApp or email support",
+    sub: "Get help from Narvent",
+    tile: "#E0F2FB",
+    ink: "#0369A1",
   },
 ];
 
-// NOTE: legal copy, phone, email and address are placeholders — replace before release.
+// NOTE: Terms and Privacy come from narvent.in (content/terms.ts, content/privacy.ts). About copy and Contact phone, email and address are still placeholders — replace before release.
 export const samplePages: Record<SettingsPageId, SettingsPage> = {
-  profile: {
-    title: "My Profile",
+  notifications: {
+    title: "Notifications",
     blocks: [
       {
-        type: "field",
-        key: "name",
-        label: "Full Name",
-        value: "Adhil ck",
-        autoCapitalize: "words",
-      },
-      {
-        type: "field",
-        key: "phone",
-        label: "Phone No:",
-        value: "+91 98765 43210",
-        keyboardType: "phone-pad",
-      },
-      {
-        type: "field",
-        key: "email",
-        label: "Email address",
-        value: "adhil.ck@example.com",
-        keyboardType: "email-address",
-        autoCapitalize: "none",
-      },
-      {
-        type: "field",
-        key: "city",
-        label: "City",
-        value: "Thrissur",
-        autoCapitalize: "words",
-      },
-      { type: "button", label: "Save changes" },
-    ],
-  },
-  payment: {
-    title: "Edit Payment Details",
-    blocks: [
-      {
-        type: "field",
-        key: "holder",
-        label: "Account Holder Name",
-        value: "Adhil ck",
-        autoCapitalize: "words",
-      },
-      {
-        type: "field",
-        key: "bank",
-        label: "Bank Name",
-        value: "State Bank of India",
-        autoCapitalize: "words",
-      },
-      {
-        type: "field",
-        key: "account",
-        label: "Account Number",
-        value: "XXXX XXXX 4821",
-        keyboardType: "number-pad",
-      },
-      {
-        type: "field",
-        key: "ifsc",
-        label: "IFSC Code",
-        value: "SBIN0070123",
-        autoCapitalize: "characters",
-      },
-      {
-        type: "field",
-        key: "upi",
-        label: "UPI ID",
-        value: "adhilck@okaxis",
-        autoCapitalize: "none",
+        type: "toggle",
+        title: "Work alerts",
+        sub: "New jobs, booking changes and payout updates",
       },
       {
         type: "note",
-        text: "Changes are verified before your next payout. Payouts already processing go to your current account.",
-      },
-      { type: "button", label: "Save changes" },
-    ],
-  },
-  docs: {
-    title: "Documents",
-    blocks: [
-      {
-        type: "row",
-        icon: "doc",
-        title: "Aadhaar Card",
-        value: "XXXX XXXX 5512",
-        status: "Verified",
-      },
-      {
-        type: "row",
-        icon: "doc",
-        title: "PAN Card",
-        value: "ABCPX1234K",
-        status: "Verified",
-      },
-      {
-        type: "row",
-        icon: "doc",
-        title: "Worker ID Card",
-        value: "Uploaded 28 Sep 2026",
-        status: "Pending",
+        text: "Alerts arrive as push notifications. You can also turn them off in your phone's settings.",
       },
     ],
   },
@@ -176,7 +74,7 @@ export const samplePages: Record<SettingsPageId, SettingsPage> = {
       {
         type: "text",
         heading: "How payouts work",
-        body: "Clients pay Narvent once a job is complete. We deduct a published service fee and send your net earnings to your registered bank account or UPI ID.",
+        body: "Clients pay Narvent once a job is complete. We deduct a published service fee and send your net earnings to your registered bank account.",
       },
       {
         type: "text",
@@ -187,61 +85,12 @@ export const samplePages: Record<SettingsPageId, SettingsPage> = {
     ],
   },
   terms: {
-    title: "Terms and Conditions",
-    blocks: [
-      { type: "meta", text: "Last updated 1 Oct 2026" },
-      {
-        type: "text",
-        heading: "1. Using Narvent",
-        body: "You must be 18 or older and provide accurate identity and bank details to accept work through Narvent.",
-      },
-      {
-        type: "text",
-        heading: "2. Jobs and attendance",
-        body: "Accepting a job commits you to the date, location and scope shown. Let the client and Narvent know early if you cannot attend.",
-      },
-      {
-        type: "text",
-        heading: "3. Payments and fees",
-        body: "Earnings are paid after the client confirms completion. Narvent’s service fee is shown on every payment breakdown before payout.",
-      },
-      {
-        type: "text",
-        heading: "4. Cancellations",
-        body: "Jobs cancelled by the client before work starts are not paid. Partial work is paid in proportion to what was completed.",
-      },
-      {
-        type: "text",
-        heading: "5. Account suspension",
-        body: "Repeated no-shows, false documents or unsafe conduct can lead to suspension. You can appeal through Contact Us.",
-      },
-    ],
+    title: "Terms & Conditions",
+    blocks: TERMS_BLOCKS,
   },
   privacy: {
     title: "Privacy Policy",
-    blocks: [
-      { type: "meta", text: "Last updated 1 Oct 2026" },
-      {
-        type: "text",
-        heading: "What we collect",
-        body: "Your name, phone number, address, identity documents, bank or UPI details, job history and in-app messages.",
-      },
-      {
-        type: "text",
-        heading: "How we use it",
-        body: "To verify your identity, match you with jobs, process payouts and resolve disputes.",
-      },
-      {
-        type: "text",
-        heading: "Who we share it with",
-        body: "Clients see your name, rating and job details. Banks and payment partners receive only what is needed to complete a payout.",
-      },
-      {
-        type: "text",
-        heading: "Your choices",
-        body: "You can update your details in My Profile, download your data, or ask us to delete your account through Contact Us.",
-      },
-    ],
+    blocks: PRIVACY_BLOCKS,
   },
   contact: {
     title: "Contact Us",

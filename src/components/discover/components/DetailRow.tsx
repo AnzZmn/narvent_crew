@@ -7,6 +7,8 @@ type Props = {
   title: string;
   subtitle?: React.ReactNode;
   divider?: boolean;
+  /** shown at the right edge, e.g. a chevron */
+  trailing?: React.ReactNode;
 };
 
 /** Row inside a sheet panel: 36px leading element, title, muted subtitle. */
@@ -15,6 +17,7 @@ export default function DetailRow({
   title,
   subtitle,
   divider,
+  trailing,
 }: Props) {
   return (
     <View style={[styles.row, divider && styles.div]}>
@@ -33,6 +36,7 @@ export default function DetailRow({
           </View>
         ) : null}
       </View>
+      {trailing}
     </View>
   );
 }

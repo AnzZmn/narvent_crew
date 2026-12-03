@@ -10,9 +10,10 @@ import { Tab, TabBar } from "@/components/ui";
 import { Platform } from "react-native";
 import TabBarAndroid from "@/components/android-docked-tabbar/TabBarAndroid";
 import {
+  BookedWorksProvider,
   LiveAssignment,
   LiveAssignmentProvider,
-  sampleLiveAssignment,
+  useBookedWorks,
   useLiveAssignment,
 } from "@/components/ongoing";
 
@@ -32,17 +33,24 @@ const TAB: Record<string, Tab> = {
 
 const android = Platform.OS === "android";
 
-// TODO: replace with the real API call (null when nothing is live); the delay stands in
-// for network latency so the Ongoing skeleton is exercised while we're on sample data.
+// TODO: replace with the real API call (null when nothing is live). Until then nothing is
+// live from the server: the Ongoing tab shows works booked in Discover and the one the
+// worker started (BookedWorksProvider). `sampleLiveAssignment` is still exported for previews.
+// The delay stands in for network latency so the Ongoing skeleton is exercised.
 const fetchLiveAssignment = async (): Promise<LiveAssignment | null> => {
   await new Promise((r) => setTimeout(r, 700));
-  return sampleLiveAssignment;
+  return null;
 };
 
 export default function TabsLayout() {
   return (
     <LiveAssignmentProvider fetcher={fetchLiveAssignment}>
-      <TabsNavigator />
+      {/* TODO: once sign-in is live, pass fetchStatuses={fetchMyBookingStatuses}
+          (src/lib/bookings.ts) so HR's approval reaches the app. Until then dev builds
+          use the "simulate HR approval" link on the Ongoing tab. */}
+      <BookedWorksProvider>
+        <TabsNavigator />
+      </BookedWorksProvider>
     </LiveAssignmentProvider>
   );
 }
@@ -52,8 +60,9 @@ function TabsNavigator() {
   const [overlay, setOverlay] = useState(false);
   const bottom = Math.max(insets.bottom, 10) + 14; // DiscoverFlow uses the same default
   const { assignment } = useLiveAssignment();
+  const { started } = useBookedWorks();
   // red "!" on the Ongoing tab while an assignment is live
-  const alerts = { ongoing: !!assignment };
+  const alerts = { ongoing: !!(assignment ?? started) };
 
   const transition = useCarouselTabTransition();
 

@@ -36,6 +36,11 @@ export type WorkerHomeProps = {
   onVerify?: () => void;
   onOpenEarnings?: () => void;
   onOpenAvailability?: () => void;
+  /**
+   * Booked / ongoing work for the "Next job" tile. An object shows it as an amber alert
+   * (tap → onPress); null shows "None yet"; omit to use data.nextJob as a plain tile.
+   */
+  nextJob?: {value: string; label?: string; onPress?: () => void} | null;
 };
 
 const TAB_H = 58;
@@ -50,6 +55,7 @@ export default function WorkerHome({
   hideTabBar = false,
   availability,
   onAvailabilityChange,
+  nextJob,
   ...on
 }: WorkerHomeProps) {
   const insets = useSafeAreaInsets();
@@ -103,7 +109,20 @@ export default function WorkerHome({
 
             <QuickStats
               items={[
-                {icon: PATHS.calendar, value: data.nextJob ?? 'None yet', label: 'Next job'},
+                nextJob
+                  ? {
+                      icon: PATHS.calendar,
+                      value: nextJob.value,
+                      label: nextJob.label ?? 'Next job',
+                      tone: 'alert',
+                      onPress: nextJob.onPress,
+                      hint: nextJob.onPress ? 'Opens the Ongoing tab' : undefined,
+                    }
+                  : {
+                      icon: PATHS.calendar,
+                      value: (nextJob === undefined && data.nextJob) || 'None yet',
+                      label: 'Next job',
+                    },
                 {icon: PATHS.star, value: data.rating.value.toFixed(1), label: 'Avg. rating'},
                 {icon: PATHS.clock, value: `${data.hoursThisWeek} hrs`, label: 'Worked this week'},
               ]}

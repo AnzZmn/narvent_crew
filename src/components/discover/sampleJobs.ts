@@ -1,4 +1,21 @@
 import type { Job, LatLng } from "./types";
+import { dayKeyFromToday, fromDayKey } from "./utils/slots";
+import { sampleAuditStores } from "./sampleAuditStores";
+
+/** Placeholder HR WhatsApp number (91 + 10 digits). Replace with real per-job numbers from the API. */
+const HR_WHATSAPP = "910000000000";
+
+/** The sample trade expo runs yesterday → tomorrow, so the coordinator portal has a past day to show. */
+const EXPO_DAYS = [-1, 0, 1].map((o) => dayKeyFromToday(o));
+const WK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const wk = (key: string) => WK[fromDayKey(key).getDay()];
+const dm = (key: string) => {
+  const d = fromDayKey(key);
+  return `${wk(key)} ${d.getDate()} ${MON[d.getMonth()]}`;
+};
+const EXPO_WHEN = `${wk(EXPO_DAYS[0])}–${wk(EXPO_DAYS[2])}`;
+const EXPO_DATES = `${dm(EXPO_DAYS[0])} – ${dm(EXPO_DAYS[2])}`;
 
 /** Mockup location: Ernakulam, Kochi. Used when no user location is available. */
 export const SAMPLE_USER: LatLng = { latitude: 9.976, longitude: 76.2905 };
@@ -16,10 +33,39 @@ export const SAMPLE_JOBS: Job[] = [
     when: "Today · 2–6 PM",
     urgent: true,
     duration: "4 hrs",
+    slots: { total: 1, filled: 0 },
     description:
       "Full rewiring of a 2BHK apartment: replace old aluminium wiring with copper, fit a new MCB board and 14 switch points. Materials are already on site.",
     requirements: ["Licensed electrician", "Own tools", "MCB fitting"],
     client: { name: "Anitha Menon", rating: 4.8, jobsPosted: 23 },
+    todo: [
+      "Switch off the mains and test every circuit before starting",
+      "Pull out the old aluminium wiring room by room",
+      "Lay new copper wiring and fix 14 switch points",
+      "Fit the new MCB board and label each circuit",
+      "Test all points with the client before leaving",
+    ],
+    timing: {
+      date: "Today",
+      hours: "2:00 PM – 6:00 PM",
+      reportBy: "1:45 PM at the flat",
+      breaks: "15 min tea break",
+    },
+    dressCode: ["Full-sleeve work shirt", "Rubber-soled safety shoes"],
+    dos: [
+      "Carry insulated gloves and a line tester",
+      "Keep old wiring in one bag for the client",
+      "Send a photo of the finished MCB board to HR",
+    ],
+    donts: [
+      "Don't work on live lines",
+      "Don't leave joints without insulation tape",
+      "Don't take extra material from the site",
+    ],
+    payoutDate: "Within 2 days of completion",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card", "Electrician licence"],
+    hr: { name: "Anjali (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "p1",
@@ -32,10 +78,30 @@ export const SAMPLE_JOBS: Job[] = [
     payUnit: "fixed",
     when: "Today · 4 PM",
     duration: "1–2 hrs",
+    slots: { total: 1, filled: 0 },
     description:
       "A concealed pipe behind the shower mixer is leaking. Trace and repair the leak; a few tiles may need to be opened and refixed.",
     requirements: ["Leak detection", "Own tools", "Tiling basics"],
     client: { name: "Joseph Varghese", rating: 4.6, jobsPosted: 8 },
+    todo: [
+      "Shut the water supply to the bathroom",
+      "Find the leaking joint behind the shower mixer",
+      "Open the tiles needed and repair the line",
+      "Refix the tiles and check for leaks with water on",
+    ],
+    timing: { date: "Today", hours: "4:00 PM – 6:00 PM", reportBy: "3:50 PM" },
+    dos: [
+      "Lay a sheet before opening tiles",
+      "Show the client the repaired joint before closing",
+    ],
+    donts: [
+      "Don't break more tiles than needed",
+      "Don't leave the water supply off when you go",
+    ],
+    payoutDate: "Within 2 days of completion",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card"],
+    hr: { name: "Rahul (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "c1",
@@ -48,10 +114,28 @@ export const SAMPLE_JOBS: Job[] = [
     payUnit: "fixed",
     when: "Tomorrow · 10 AM",
     duration: "2 hrs",
+    slots: { total: 1, filled: 0 },
     description:
       "Three wardrobe shutters are sagging. Replace the hinges with soft-close ones (supplied by the client) and realign the doors.",
     requirements: ["Hinge fitting", "Own drill"],
     client: { name: "Fathima R.", rating: 4.9, jobsPosted: 12 },
+    todo: [
+      "Remove the three sagging shutters",
+      "Fit the soft-close hinges supplied by the client",
+      "Rehang and align the doors evenly",
+      "Check every door closes softly",
+    ],
+    timing: {
+      date: "Tomorrow",
+      hours: "10:00 AM – 12:00 PM",
+      reportBy: "9:50 AM",
+    },
+    dos: ["Bring your own drill and bits", "Clean up sawdust before leaving"],
+    donts: ["Don't drill new holes without asking the client"],
+    payoutDate: "Within 2 days of completion",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card"],
+    hr: { name: "Anjali (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "a1",
@@ -64,10 +148,37 @@ export const SAMPLE_JOBS: Job[] = [
     payUnit: "per day",
     when: "2 days · from Mon",
     duration: "2 days",
+    slots: { total: 2, filled: 1 },
     description:
       "Repaint a 12×14 ft office cabin: scrape, putty touch-up, one primer coat and two coats of emulsion. Paint is supplied.",
     requirements: ["Interior painting", "Putty work", "Ladder"],
     client: { name: "Bluewave Logistics", rating: 4.7, jobsPosted: 41 },
+    todo: [
+      "Cover furniture and the floor",
+      "Scrape loose paint and touch up with putty",
+      "Apply one primer coat",
+      "Apply two coats of emulsion",
+      "Clear the cabin and remove covers",
+    ],
+    timing: {
+      date: "Mon – Tue",
+      hours: "9:00 AM – 5:30 PM",
+      reportBy: "8:45 AM at reception",
+      breaks: "1 hr lunch, 1:00 – 2:00 PM",
+    },
+    dressCode: ["Old full-sleeve clothes", "Closed shoes (office premises)"],
+    dos: [
+      "Sign in at reception each morning",
+      "Keep the corridor clear of paint tins",
+    ],
+    donts: [
+      "Don't use the office pantry or washrooms reserved for staff",
+      "Don't smoke on the premises",
+    ],
+    payoutDate: "Within 3 days of completing both days",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card", "PAN card"],
+    hr: { name: "Meera (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "e2",
@@ -80,10 +191,31 @@ export const SAMPLE_JOBS: Job[] = [
     payUnit: "fixed",
     when: "Tomorrow · 9 AM",
     duration: "3 hrs",
+    slots: { total: 1, filled: 0 },
     description:
       "Install four ceiling fans in a new house. Hooks and wiring points are ready and the fans are boxed on site.",
     requirements: ["Fan installation", "Own tools"],
     client: { name: "Suresh Kumar", rating: 4.5, jobsPosted: 5 },
+    todo: [
+      "Check each hook and wiring point",
+      "Assemble and hang the four fans",
+      "Connect and fix the regulators",
+      "Test every fan at all speeds",
+    ],
+    timing: {
+      date: "Tomorrow",
+      hours: "9:00 AM – 12:00 PM",
+      reportBy: "8:50 AM",
+    },
+    dos: [
+      "Carry a ladder if you have one",
+      "Hand over the fan boxes and warranty cards to the client",
+    ],
+    donts: ["Don't hang a fan on a loose hook; tell the client and HR"],
+    payoutDate: "Within 2 days of completion",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card", "Electrician licence"],
+    hr: { name: "Rahul (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "h1",
@@ -95,12 +227,36 @@ export const SAMPLE_JOBS: Job[] = [
     pay: 750,
     payUnit: "per day",
     when: "Today · 11 AM",
-    slotsNote: "3 of 4 slots open",
+    slots: { total: 4, filled: 1 },
     duration: "6 hrs",
     description:
       "Help move stock and racks from the old shop to a new unit 200 m away. Lunch is provided.",
     requirements: ["Lifting", "No tools needed"],
     client: { name: "Kochi Textiles", rating: 4.4, jobsPosted: 30 },
+    todo: [
+      "Pack stock into the cartons provided",
+      "Dismantle and carry racks to the new unit",
+      "Unload and arrange stock as the shop owner directs",
+    ],
+    timing: {
+      date: "Today",
+      hours: "11:00 AM – 5:00 PM",
+      reportBy: "10:45 AM at the old shop",
+      breaks: "Lunch provided, 1:30 PM",
+    },
+    dressCode: ["Comfortable clothes", "Closed shoes (no slippers)"],
+    dos: [
+      "Lift with your legs, not your back",
+      "Ask for help with heavy racks",
+    ],
+    donts: [
+      "Don't open sealed cartons",
+      "Don't leave stock unattended on the road",
+    ],
+    payoutDate: "Same day, after the shop owner signs off",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card"],
+    hr: { name: "Meera (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "p2",
@@ -113,10 +269,24 @@ export const SAMPLE_JOBS: Job[] = [
     payUnit: "fixed",
     when: "Sat · 10 AM",
     duration: "2–3 hrs",
+    slots: { total: 1, filled: 0 },
     description:
       "Install a new double-bowl kitchen sink with tap and waste fittings. The sink and fittings are on site.",
     requirements: ["Sink fitting", "Own tools", "Sealant work"],
     client: { name: "Divya Thomas", rating: 4.8, jobsPosted: 3 },
+    todo: [
+      "Remove the old sink if one is fitted",
+      "Install the double-bowl sink and tap",
+      "Fit waste pipes and seal all joints",
+      "Run water for 10 minutes and check for leaks",
+    ],
+    timing: { date: "Sat", hours: "10:00 AM – 1:00 PM", reportBy: "9:50 AM" },
+    dos: ["Bring sealant and Teflon tape", "Wipe the counter clean when done"],
+    donts: ["Don't cut the countertop without the client's go-ahead"],
+    payoutDate: "Within 2 days of completion",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card"],
+    hr: { name: "Rahul (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
   {
     id: "a2",
@@ -129,9 +299,200 @@ export const SAMPLE_JOBS: Job[] = [
     payUnit: "fixed",
     when: "From Wed · 3 days",
     duration: "3 days",
+    slots: { total: 2, filled: 1 },
     description:
       "Paint 60 m of compound wall on both sides with weatherproof exterior paint. Two painters needed.",
     requirements: ["Exterior painting", "Own brushes & rollers"],
     client: { name: "St. Mary’s Parish", rating: 4.9, jobsPosted: 17 },
+    todo: [
+      "Clean the wall surface and remove moss",
+      "Apply one coat of exterior primer",
+      "Apply two coats of weatherproof paint on both sides",
+      "Clear paint drips from the footpath",
+    ],
+    timing: {
+      date: "Wed – Fri",
+      hours: "8:00 AM – 5:00 PM",
+      reportBy: "7:45 AM at the parish office",
+      breaks: "1 hr lunch",
+    },
+    dressCode: ["Old full-sleeve clothes", "Cap for the sun"],
+    dos: [
+      "Work in pairs on the road side",
+      "Keep the church entrance clear during services",
+    ],
+    donts: ["Don't paint during rain", "Don't block the gate with ladders"],
+    payoutDate: "Within 3 days of completing all 3 days",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card", "PAN card"],
+    hr: { name: "Anjali (Narvent HR)", whatsapp: HR_WHATSAPP },
+  },
+  {
+    id: "s1",
+    trade: "Helper",
+    title: "Supporting staff · Trade expo",
+    area: "Edappally",
+    city: "Kochi",
+    coordinate: { latitude: 10.0261, longitude: 76.3086 },
+    pay: 900,
+    payUnit: "per day",
+    when: `${EXPO_WHEN} · 8 AM`,
+    duration: "3 days",
+    days: EXPO_DAYS,
+    qrAttendance: true,
+    // placeholder number; the API sends the coordinator assigned to this job
+    fieldCoordinator: { name: "Rahul Varma", phone: "+910000000001" },
+    slots: { total: 50, filled: 32 },
+    description:
+      "Support the organisers at a three-day trade expo: guide visitors, manage entry queues, help set up and clear stalls, and move materials between halls. A short briefing is given on the first morning.",
+    requirements: [
+      "Good communication",
+      "Malayalam and basic English",
+      "On your feet all day",
+    ],
+    client: { name: "Kochi Trade Expo", rating: 4.6, jobsPosted: 9 },
+    todo: [
+      "Attend the 7:30 AM briefing at Gate 1",
+      "Show your QR to the field coordinator (Ongoing → Show my QR) to mark attendance",
+      "Take your hall and role from the floor supervisor",
+      "Guide visitors and keep entry queues moving",
+      "Help exhibitors set up and clear their stalls",
+      "Hand back your badge at the end of each day",
+    ],
+    timing: {
+      date: EXPO_DATES,
+      hours: "8:00 AM – 6:00 PM",
+      reportBy: "7:30 AM at Gate 1",
+      breaks: "1 hr lunch (provided)",
+    },
+    dressCode: [
+      "Black trousers",
+      "Event T-shirt (given on site)",
+      "Black closed shoes",
+    ],
+    dos: [
+      "Wear your badge at all times",
+      "Direct medical or security issues to the floor supervisor",
+      "Stay in your assigned hall unless asked to move",
+    ],
+    donts: [
+      "Don't accept tips or gifts from exhibitors",
+      "Don't use your phone while on the floor",
+      "Don't leave your post without telling the supervisor",
+    ],
+    payoutDate: "Within 3 days after the expo",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card"],
+    hr: { name: "Meera (Narvent HR)", whatsapp: HR_WHATSAPP },
+  },
+  {
+    id: "fc1",
+    trade: "Helper",
+    title: "Field coordinator · Trade expo",
+    area: "Edappally",
+    city: "Kochi",
+    coordinate: { latitude: 10.0272, longitude: 76.3101 },
+    pay: 1500,
+    payUnit: "per day",
+    when: `${EXPO_WHEN} · 7 AM`,
+    duration: "3 days",
+    days: EXPO_DAYS,
+    procedure: "coordinator",
+    team: { jobId: "s1", name: "Supporting staff" },
+    slots: { total: 2, filled: 1 },
+    description:
+      "Lead the supporting staff team at the trade expo. Each morning, sign in with a selfie, then mark everyone's attendance by scanning the QR on their Narvent profile. Keep the team on their posts and tell HR about gaps early.",
+    requirements: [
+      "Has led a team before",
+      "Malayalam and English",
+      "Phone with a working camera",
+    ],
+    client: { name: "Kochi Trade Expo", rating: 4.6, jobsPosted: 9 },
+    todo: [
+      "Reach Gate 1 by 7:00 AM and sign in with a selfie",
+      "Scan each staff member's QR as they arrive (they tap Show my QR on their Ongoing screen)",
+      "Hand out halls and roles with the floor supervisor",
+      "Check on your team every two hours and cover any gaps",
+      "Tell HR on WhatsApp about anyone missing by 8:30 AM",
+    ],
+    timing: {
+      date: EXPO_DATES,
+      hours: "7:00 AM – 6:30 PM",
+      reportBy: "7:00 AM at Gate 1",
+      breaks: "1 hr lunch (provided)",
+    },
+    dressCode: [
+      "Black trousers",
+      "Coordinator jacket (given on site)",
+      "Black closed shoes",
+    ],
+    dos: [
+      "Scan every person yourself, one at a time",
+      "Check the face matches the name on your screen",
+      "Keep your phone charged and carry a power bank",
+    ],
+    donts: [
+      "Don't mark anyone who isn't on site",
+      "Don't hand your phone to the team to scan themselves",
+      "Don't leave before the last person checks out",
+    ],
+    payoutDate: "Within 3 days after the expo",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card", "PAN card"],
+    hr: { name: "Meera (Narvent HR)", whatsapp: HR_WHATSAPP },
+  },
+  {
+    id: "ma1",
+    trade: "Helper",
+    title: "Mystery audit · Supermarkets",
+    area: "Kakkanad",
+    city: "Kochi",
+    coordinate: { latitude: 10.0159, longitude: 76.3419 },
+    pay: 150,
+    payUnit: "per store",
+    when: "This week · 10 AM–8 PM",
+    duration: "100 stores",
+    procedure: "audit",
+    audit: {
+      stores: sampleAuditStores(100, { latitude: 10.0159, longitude: 76.3419 }),
+      reviewEvery: 50,
+      proofRequired: true,
+      proofHint: "Shelf photos, the bill, and the store front",
+    },
+    slots: { total: 4, filled: 1 },
+    description:
+      "Visit supermarkets around Kakkanad as a regular shopper and audit each one: shelf availability, pricing, cleanliness and how staff treat customers. Sign in and out of every store with a selfie and upload proof of the audit. No fixed reporting time; HR reviews your visits every 50 stores.",
+    requirements: [
+      "Observant and discreet",
+      "Smartphone with a camera",
+      "Two-wheeler preferred",
+    ],
+    client: { name: "RetailWatch India", rating: 4.5, jobsPosted: 31 },
+    todo: [
+      "Walk into the store like a regular customer",
+      "Take your sign-in selfie discreetly near the entrance",
+      "Check shelves, prices, cleanliness and service; buy one small item",
+      "Photograph the shelves, the bill and the store front as proof",
+      "Sign off with a selfie as you leave, then move to the next store",
+    ],
+    timing: {
+      date: "Mon – Sat, this week",
+      hours: "10:00 AM – 8:00 PM",
+      breaks: "Take breaks between stores",
+    },
+    dos: [
+      "Act like a normal shopper",
+      "Keep the bill for every store",
+      "Finish one store before signing in at the next",
+    ],
+    donts: [
+      "Don't tell staff you're auditing",
+      "Don't photograph staff faces",
+      "Don't sign in for a store you didn't visit",
+    ],
+    payoutDate: "Within 5 days after each HR review",
+    payoutMethod: "Bank account on file",
+    documents: ["Aadhaar card"],
+    hr: { name: "Meera (Narvent HR)", whatsapp: HR_WHATSAPP },
   },
 ];

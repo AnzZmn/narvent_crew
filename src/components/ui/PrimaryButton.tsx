@@ -20,6 +20,8 @@ type Props = {
   fontSize?: number;
   icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** "booked": green (approved booking) · "awaiting": blue (waiting for HR approval) */
+  tone?: "violet" | "booked" | "awaiting";
 };
 
 /** Glass: violet gradient pill with an inner top highlight. Flat: solid violet. */
@@ -32,7 +34,10 @@ export default function PrimaryButton({
   fontSize = 14,
   icon,
   style,
+  tone = "violet",
 }: Props) {
+  const booked = tone === "booked";
+  const awaiting = tone === "awaiting";
   const [pressed, setPressed] = useState(false);
   const glass = useGlass();
   const r = height / 2;
@@ -48,6 +53,8 @@ export default function PrimaryButton({
         styles.btn,
         { height, borderRadius: r },
         glass ? styles.glass : styles.flat,
+        booked && styles.booked,
+        awaiting && styles.awaiting,
         disabled && styles.disabled,
         pressed && styles.pressed,
         style,
@@ -61,7 +68,16 @@ export default function PrimaryButton({
             { borderRadius: r, overflow: "hidden" },
           ]}
         >
-          <GradientFill colors={[C.violetTop, C.violet]} stops={[0, 1]} />
+          <GradientFill
+            colors={
+              booked
+                ? [C.bookedTop, C.booked]
+                : awaiting
+                  ? [C.awaitingTop, C.awaiting]
+                  : [C.violetTop, C.violet]
+            }
+            stops={[0, 1]}
+          />
           <View style={[styles.shine, { left: r, right: r }]} />
         </View>
       )}
@@ -98,6 +114,16 @@ const styles = StyleSheet.create({
     top: 0,
     height: 1,
     backgroundColor: "rgba(255,255,255,0.4)",
+  },
+  awaiting: {
+    backgroundColor: C.awaiting,
+    shadowColor: C.awaiting,
+    shadowOpacity: 0.3,
+  },
+  booked: {
+    backgroundColor: C.booked,
+    shadowColor: C.booked,
+    shadowOpacity: 0.3,
   },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import {
   KeyboardTypeOptions,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +24,10 @@ export type FieldRow = {
   toggle?: boolean;
   toggleValue?: boolean;
   keyboardType?: KeyboardTypeOptions;
+  /** edited by choosing (options sheet, time picker): FieldGrid's onPick(key) opens it */
+  picker?: boolean;
+  /** shown in an empty picker, e.g. "Choose a state" */
+  placeholder?: string;
 };
 
 type Props = {
@@ -30,18 +36,22 @@ type Props = {
   last: boolean;
   onChange: (key: string, value: string) => void;
   onToggle: (key: string) => void;
+  onPick?: (key: string) => void;
 };
 
-/** One label/value cell. Text when reading, input when editing, lock when locked. */
+/** One label/value cell. Text when reading, input or picker when editing, lock when locked. */
 export default function FieldCell({
   row,
   editing,
   last,
   onChange,
   onToggle,
+  onPick,
 }: Props) {
   const glass = useGlass();
-  const input = editing && !row.locked && !row.toggle;
+  const [pressed, setPressed] = useState(false);
+  const pick = editing && !row.locked && !!row.picker && !!onPick;
+  const input = editing && !row.locked && !row.toggle && !row.picker;
   return (
     <View
       style={[
@@ -56,11 +66,33 @@ export default function FieldCell({
           <Text style={styles.value}>{row.value}</Text>
           <Toggle
             value={!!row.toggleValue}
-            disabled={!editing}
+            disabled={!editing || row.locked}
             onChange={() => onToggle(row.key)}
             accessibilityLabel={row.label}
           />
         </View>
+      ) : pick ? (
+        <Pressable
+          onPress={() => onPick?.(row.key)}
+          onPressIn={() => setPressed(true)}
+          onPressOut={() => setPressed(false)}
+          accessibilityRole="button"
+          accessibilityLabel={`${row.label}: ${row.value || "not set"}`}
+          accessibilityHint="Opens the options"
+          style={[
+            styles.select,
+            glass ? styles.inputGlass : styles.inputFlat,
+            pressed && styles.selectPressed,
+          ]}
+        >
+          <Text
+            style={[styles.selectText, !row.value && styles.placeholder]}
+            numberOfLines={1}
+          >
+            {row.value || row.placeholder || "Choose"}
+          </Text>
+          <Icon d={PATHS.chevronDown} size={15} color={C.sub} strokeWidth={2} />
+        </Pressable>
       ) : input ? (
         <TextInput
           value={row.value}
@@ -130,4 +162,17 @@ const styles = StyleSheet.create({
   },
   inputGlass: { backgroundColor: C.glassInput, borderColor: C.glassEdge },
   inputFlat: { backgroundColor: C.white, borderColor: C.flatInput },
+  select: {
+    marginTop: 5,
+    height: 38,
+    borderRadius: 9,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    flexDirection: "row",
+    alignItems: "center",
+    columnGap: 6,
+  },
+  selectPressed: { opacity: 0.7 },
+  selectText: { ...font("500", 13, C.ink), flex: 1 },
+  placeholder: { color: C.sub },
 });

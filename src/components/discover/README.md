@@ -1,6 +1,6 @@
 # Narvent Discover Work: Expo / React Native (StyleSheet only, no NativeWind)
 
-This is **Discover work** from section 11 of the design file. It is a full-screen `react-native-maps` map with a price marker for each open job and a pulsing dot for the worker. On top of the map sit trade filter chips, a locate button, and a snapping card carousel that stays in sync with the map. **View job** opens a sheet with the job details and a day / start-time picker. After booking, the sheet shows a confirmation and the job's card gets a "Booked · …" chip.
+This is **Discover work** from section 11 of the design file. It is a full-screen `react-native-maps` map with a price marker for each open job and a pulsing dot for the worker. On top of the map sit trade filter chips, a locate button, and a snapping card carousel that stays in sync with the map. **View job** opens a sheet with the job details: basic info, what you'll do, timing, dress code, do's and don'ts, payout and expected payment date, and required documents. The pinned **Chat with HR on WhatsApp** button opens WhatsApp to that job's HR with a prefilled message. Jobs passed in `initialBookings` show a "Booked · …" chip on their card.
 
 It also ships the **new three-tab bar** (Home · **Discover** · Profile). It replaces the two-tab bar that currently comes from `expo-my-profile`.
 
@@ -199,8 +199,6 @@ Copy `app-files/(tabs)/discover.tsx`. The important props:
   hideTabBar // the layout draws the shared bar
   onOverlayChange={setOverlay} // hides the bar while the job sheet is open
   initialBookings={bookings}
-  getAvailability={(job, day) => api.getSlots(job.id, day.key)}
-  onBook={(b) => api.bookSlot(b)}
 />
 ```
 
@@ -214,7 +212,7 @@ Copy `app-files/(tabs)/_layout.tsx`. Compared with the current two-tab file, it 
 
 | Change                                                                 | Why                                                                                      |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `import {TabBar, Tab} from '../../discover'`                      | the three-tab bar replaces `expo-my-profile`'s two-tab one                               |
+| `import {TabBar, Tab} from '../../discover'`                           | the three-tab bar replaces `expo-my-profile`'s two-tab one                               |
 | `ROUTE` / `TAB` maps (`home ⇄ index`, `discover`, `profile`)           | translate between tab ids and route names, instead of the old `profile ? … : home` check |
 | `<Tabs.Screen name="discover" />` placed between `index` and `profile` | route order matches bar order, so `tabTransition` slides the right way                   |
 
@@ -249,35 +247,62 @@ type Job = {
   payUnit: "fixed" | "per day" | "per hour";
   when: string; // "Today · 2–6 PM"  (card chip)
   urgent?: boolean; // red dot on marker + "Urgent" chip
-  slotsNote?: string; // "3 of 4 slots open"
+  slots: { total: number; filled: number }; // vacancies: "18 of 50 slots open" + the Open slots section
   duration: string; // "4 hrs"
   description: string;
   requirements: string[]; // chips under the description
   client: { name: string; rating: number; jobsPosted: number };
+  // Job details sheet. Each section hides when its field is missing or empty.
+  todo?: string[]; // "What you'll do", numbered
+  timing?: { date: string; hours: string; reportBy?: string; breaks?: string };
+  dressCode?: string[]; // leave out when there is none
+  dos?: string[];
+  donts?: string[];
+  payoutDate?: string; // "Within 2 days of completion"
+  payoutMethod?: string; // "Bank account on file"
+  documents?: string[]; // "Aadhaar card", "PAN card"
+  hr?: { name: string; whatsapp: string }; // "919876543210": digits, country code, no "+"
 };
 ```
 
 `toJob()` in `app-files/(tabs)/discover.tsx` shows the mapping for a typical snake_case API.
 
-**Privacy:** the sheet says "Exact address shared after the client confirms". Send a **rounded or offset coordinate** for unconfirmed jobs (for example, rounded to 3 decimals ≈ 100 m) and only reveal the precise address after confirmation.
+**Privacy:** the sheet says "Exact address shared once HR confirms your spot". Send a **rounded or offset coordinate** for unconfirmed jobs (for example, rounded to 3 decimals ≈ 100 m) and only reveal the precise address after confirmation.
 
 **Trades:** to add one, extend `Trade` in `types.ts`, add an icon path to `TRADE_ICON` in `tradeIcons.ts`, and add it to `TRADE_FILTERS` in `components/TradeChips.tsx`.
 
 **Loading area:** jobs are passed in all at once. To load by visible area, add `onRegionChangeComplete` to `JobMap` and refetch with the region's bounds (see §11).
 
-## 8. Booking and availability
+## 8. Book slot and Chat with HR
 
-| Prop              | Signature                                         | Default                                                           |
-| ----------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
-| `getAvailability` | `(job, day) => TimeSlot[] \| Promise<TimeSlot[]>` | `demoAvailability`: a fixed "Full" pattern, plus past times today |
-| `onBook`          | `(booking, job) => void \| Promise<void>`         | none (local state only)                                           |
-| `initialBookings` | `Record<jobId, Booking>`                          | `{}`                                                              |
+The sheet's footer has two buttons: **Chat with HR** and **Book slot**.
 
-- `day.key` is `YYYY-MM-DD` in local time. `TimeSlot.time` is the display string (`"10:00 AM"`). If your API uses 24-hour times, map both ways in `getAvailability` / `onBook`.
-- `Booking` = `{jobId, date: 'YYYY-MM-DD', time: '10:00 AM', label: 'Tmrw, 10:00 AM'}`.
-- While `onBook` is pending, the button shows a spinner. **If it throws**, a "Couldn’t book that slot" toast appears and the picker stays open, for example when the slot was taken in the meantime. Throw on a 409 and refresh availability.
-- Opening a job that's already in `bookings` goes straight to the confirmation. **Change slot** returns to the picker.
-- Days shown: today plus the next 5 (`SHEET_DAYS` in `DiscoverFlow.tsx`). Default times are in `DEFAULT_TIMES` (`utils/slots.ts`).
+**Chat with HR** opens `https://wa.me/<job.hr.whatsapp>` with a prefilled message naming the job title, place and job ID (`utils/whatsapp.ts`). wa.me opens the WhatsApp app, or the browser when it isn't installed. If nothing opens, a "Couldn’t open WhatsApp" toast appears. Jobs without `hr` show no button.
+
+**Book slot** reserves the job's slot (`slotLabel(job)`: the timing date and hours, else `job.when`) after a WhatsApp OTP:
+
+1. **Book slot** calls `onSendBookingOtp(job)`, which sends a 6-digit code to the worker's WhatsApp.
+2. The sheet switches to the code screen (`BookingOtp`): six boxes, auto-submit on the 6th digit, **Resend code** after 30 s, and the error from the last attempt.
+3. `onVerifyBookingOtp(job, code)` checks it and returns the `Booking` with `status: "pending"`. The sheet shows **Sent for HR approval** (`BookingConfirmed`).
+4. **HR approval.** While `pending`, the card and map pin are amber ("Waiting for HR approval") and the Ongoing tab shows the work without **Start work**. HR sets the booking to `approved` (or `rejected`) in the dashboard; the `booking-status-notify` edge function (Database Webhook on `bookings` updates) sends the worker a WhatsApp message, and the app picks the status up by polling (`fetchStatuses` on `BookedWorksProvider`, see `src/lib/bookings.ts`).
+5. `approved`: green card and pin ("Booked · …"), **Slot confirmed** in the sheet, and **Start work** in the Ongoing tab (within 300 m). `rejected`: a red "Not approved by HR" chip, **Book slot** is available again, and the Ongoing card can be dismissed.
+
+Dev builds without a backend: the Ongoing tab's pending card has "Dev only: simulate HR approval / decline".
+
+| Prop                 | Signature                                                     | Default                                           |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------------------- |
+| `onSendBookingOtp`   | `(job) => Promise<{maskedPhone?, resendIn?}>`                 | dev: demo; release: "Book slot" hidden            |
+| `onVerifyBookingOtp` | `(job, code) => Promise<Booking>`                             | dev: demo, accepts `DEMO_OTP` (`123456`)          |
+| `onChatHR`           | `(job) => void`                                               | `openHRChat(job)`: WhatsApp to `job.hr.whatsapp`  |
+| `initialBookings`    | `Record<jobId, Booking>`                                      | `{}`: shows a "Booked · …" chip on the job's card |
+
+Reject either OTP handler with an `Error` whose message the worker should read; it appears under the code boxes (or as a toast when sending fails from the details screen).
+
+For the real thing, pass `sendBookingOtp` / `verifyBookingOtp` from `src/lib/bookingOtp.ts`. They call the `booking-otp` edge function (`supabase/functions/booking-otp`), which needs the `supabase/migrations/*_booking_otp.sql` tables, a signed-in worker with a phone number, and the same `META_WA_*` secrets as `send-whatsapp-otp`. Codes expire after 5 minutes and allow 5 tries; a worker can request 6 codes an hour.
+
+The sample jobs use a placeholder HR number (`HR_WHATSAPP` in `sampleJobs.ts`). Send real per-job numbers from the API.
+
+The old day/time picker (`SlotPicker`, `utils/slots.ts`) is no longer used by the sheet but is still exported.
 
 ## 9. Directions
 

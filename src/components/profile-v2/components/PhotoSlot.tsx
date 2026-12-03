@@ -7,21 +7,25 @@ type Props = {
   label: string;
   uri?: string;
   fileName: string;
-  onPress: () => void;
+  /** omit when buttons beside it pick the photo (the slot then only shows it) */
+  onPress?: () => void;
 };
 
 /** Front/back photo slot. Dashed when empty, violet with a tick (or the photo) when filled. */
 export default function PhotoSlot({ label, uri, fileName, onPress }: Props) {
   const done = !!uri;
-  const real = done && !uri!.startsWith("mock://");
+  const real = done && !uri.startsWith("mock://");
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : "image"}
       accessibilityLabel={
         done
-          ? `${label} added. Tap to retake`
-          : `Add ${label.toLowerCase()} photo`
+          ? `${label} added${onPress ? ". Tap to retake" : ""}`
+          : onPress
+            ? `Add ${label.toLowerCase()} photo`
+            : `${label}: no photo yet`
       }
       style={[styles.slot, done ? styles.done : styles.empty]}
     >

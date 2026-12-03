@@ -1,45 +1,35 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import IconTile from "../../ui/IconTile";
-import Toggle from "../../ui/Toggle";
-import { Chevron, IconName, PATHS } from "../../ui/icons";
-import { C } from "../../ui/theme";
+import { Chevron, Icon, IconName, PATHS } from "../../ui/icons";
+import { C, font } from "../../ui/theme";
 
 type Props = {
   icon: IconName;
   label: string;
   sub?: string;
-  first?: boolean;
-  /** pass a boolean to render a switch instead of a chevron */
-  toggle?: boolean;
+  /** icon tile background */
+  tile: string;
+  /** icon colour */
+  ink: string;
   onPress?: () => void;
 };
 
-export default function SettingsRow({
-  icon,
-  label,
-  sub,
-  first,
-  toggle,
-  onPress,
-}: Props) {
-  const isToggle = typeof toggle === "boolean";
+/** 48px coloured icon tile, bold title, grey subtitle, chevron; hairline underneath. */
+export default function SettingsRow({ icon, label, sub, tile, ink, onPress }: Props) {
   const [pressed, setPressed] = useState(false);
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={() => {
-        setPressed(true);
-      }}
-      onPressOut={() => {
-        setPressed(true);
-      }}
-      style={[styles.row, !first && styles.divider, pressed && styles.pressed]}
-      accessibilityRole={isToggle ? "switch" : "button"}
-      accessibilityState={isToggle ? { checked: toggle } : undefined}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[styles.row, pressed && styles.pressed]}
+      accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={sub}
     >
-      <IconTile d={PATHS[icon]} flatColor={C.tint} />
+      <View style={[styles.tile, { backgroundColor: tile }]}>
+        <Icon d={PATHS[icon]} size={22} color={ink} strokeWidth={1.8} />
+      </View>
       <View style={styles.text}>
         <Text style={styles.label} numberOfLines={1}>
           {label}
@@ -50,19 +40,30 @@ export default function SettingsRow({
           </Text>
         )}
       </View>
-      {isToggle ? <Toggle value={toggle} /> : <Chevron />}
+      <Chevron />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 12 },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(14,14,20,0.12)",
+  row: {
+    minHeight: 84,
+    paddingVertical: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(14,14,20,0.14)",
   },
   pressed: { opacity: 0.6 },
-  text: { flex: 1, minWidth: 0 },
-  label: { fontSize: 13.5, lineHeight: 17, fontWeight: "500", color: C.ink },
-  sub: { marginTop: 2, fontSize: 11, lineHeight: 14, color: C.muted },
+  tile: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  text: { flex: 1, minWidth: 0, gap: 4 },
+  label: font("700", 16.5, C.ink, 21),
+  sub: font("400", 14, C.sub, 19),
 });

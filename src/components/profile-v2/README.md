@@ -1,6 +1,8 @@
 # Narvent Profile v2: Expo / React Native (StyleSheet only, no NativeWind)
 
-This is the reimagined **My Profile** from section 10 of the design file. It includes the identity card with the work-completion ring, the profile-completion dropdown, four tabs (Personal · Address · Education · ID & Bank), and the Skills & experience section. It also has three pages that open from the profile: **Skills & experience**, **Bank details** and **Documents**.
+This is the **Profile** tab, laid out like a LinkedIn profile: an intro card (cover band, photo, name, headline, rating · jobs, Narvent Id, **Edit profile** / **Add section**), "Suggested for you", then one card per section — Your work, About, Work on Narvent, Education, Skills, Documents, Personal details, Payouts, Emergency contact — each with **+** / pencil on the right. Pages open from it: **Edit profile** (About · Personal · Address · Education), **Add to profile**, **Work on Narvent**, **Skills & experience**, **Bank details** and **Documents**.
+
+There's no QR on the profile: workers on QR-attendance jobs show it from their Ongoing screen (**Show my QR**). Pass `work` (recent Narvent jobs and earnings) to fill "Your work" and "Work on Narvent".
 
 - **iPhone**: liquid glass, with blur cards, a frosted sticky header, gradient buttons and the Worker Home lavender background.
 - **Android**: flat, with white cards on `#F6F5FC` and solid violet buttons.
@@ -12,28 +14,27 @@ Every component is its own file, and every style is a plain `StyleSheet.create`.
 ```
 profile-v2/
   index.ts                 public exports
-  ProfileFlow.tsx          drop-in: profile + 3 pages + QR sheet + toast + state
+  ProfileFlow.tsx          drop-in: profile + its pages + toast + state
   ProfileScreen.tsx        the scrolling profile (stateless)
   profileRows.ts           data → rows for each tab (labels, order, half/full width)
   types.ts                 ProfileData and friends
   sampleData.ts            mockup data
   catalog.ts               trades, skill suggestions, languages, tools
   services/
-    profileServices.ts     IFSC lookup, UPI verify, photo picker (+ validators)
+    profileServices.ts     IFSC lookup, photo pickers, bank-removal OTP (+ validators)
   pages/
+    EditProfilePage.tsx  AddSectionPage.tsx  WorkHistoryPage.tsx
     SkillsPage.tsx  BankPage.tsx  DocumentsPage.tsx
   components/
   (theme, icons, GradientFill, buttons, toast, tab bar … are shared: see src/components/ui/README.md)
     Card.tsx  SoftPill.tsx  OutlineButton.tsx  HeaderAction.tsx
     PageHeader.tsx  SectionTitle.tsx  InfoNote.tsx
     TextField.tsx  Segmented.tsx  SelectChip.tsx  SkillTag.tsx  DashedChip.tsx
-    PhotoRing.tsx  IdentityCard.tsx  CompletionCard.tsx
-    FieldGrid.tsx  FieldCell.tsx  ManageRow.tsx
-    SkillsSection.tsx  SkillsSummary.tsx  SkillsEmpty.tsx  WorkTimeline.tsx
+    ProfileIntro.tsx  SuggestedCard.tsx  SectionCard.tsx (+ ItemRow, IconButton, FooterLink)
+    FieldGrid.tsx  FieldCell.tsx
     Stepper.tsx  WorkCard.tsx  WorkForm.tsx
-    DocProgress.tsx  DocumentRow.tsx  PhotoSlot.tsx
-    SlidePage.tsx  BottomSheet.tsx  QrSheet.tsx  UploadSheet.tsx
-  assets/qr-purple.png     placeholder QR (won't scan)
+    PhotoSlot.tsx
+    SlidePage.tsx  BottomSheet.tsx  UploadSheet.tsx
 ```
 
 ---
@@ -127,7 +128,7 @@ To try it with mock data first, render `<ProfileFlow hideTabBar onOverlayChange=
 | Layout already… | Profile v2 relies on it because… |
 |---|---|
 | renders one `TabBar` for both tabs | `hideTabBar` stops `ProfileFlow` drawing a second one |
-| hides that bar when `overlay` is true | `onOverlayChange(true)` fires while Skills, Bank, Documents or the QR sheet is open, so the bar never sits on top of a page |
+| hides that bar when `overlay` is true | `onOverlayChange(true)` fires while any profile page (Edit profile, Add to profile, Work on Narvent, Skills, Bank, Documents) is open, so the bar never sits on top of a page |
 | keeps both tabs mounted (`lazy: false`) | profile state (active tab, edit mode, open page) survives Home ⇄ Profile switches |
 | sets `sceneStyle: {backgroundColor: 'transparent'}` | the new screen paints its own gradient (iOS) or `#F6F5FC` (Android) |
 
@@ -221,23 +222,33 @@ export function toProfileData(r: ApiProfile): ProfileData {
     jobs: r.completed_jobs,
     personal: {fullName: r.full_name, dob: r.dob, gender: r.gender, phone: r.phone, email: r.email},
     address: {line: r.address_line, city: r.city, pin: r.pin, district: r.district, state: r.state},
-    education: {/* … */ studying: r.edu_in_progress, /* … */},
+    education: r.education.map(e => ({id: e.id, /* … */ studying: e.in_progress, /* … */})),
     bank: {
-      mode: r.payout_mode,                 // 'bank' | 'upi'
-      holder: r.account_holder,
-      accountNumber: r.account_number,     // send masked if you prefer: only the last 4 are shown
-      ifsc: r.ifsc, bankName: r.bank_name, branch: r.branch,
-      accountType: r.account_type,
-      upi: r.vpa ?? '', upiVerified: !!r.vpa_verified, upiName: r.vpa_name,
+      accounts: r.bank_accounts.map(a => ({
+        id: a.id,
+        holder: a.account_holder,
+        accountNumber: a.account_number,   // send masked if you prefer: only the last 4 are shown
+        ifsc: a.ifsc, bankName: a.bank_name, branch: a.branch,
+        accountType: a.account_type,
+        status: a.verified ? 'verified' : 'review', // set by Narvent's team
+      })),
+      defaultAccountId: r.payout_account_id,
     },
-    documents: r.documents.map(d => ({...DOC_META[d.type], id: d.type, number: d.masked_number, status: d.status, expiry: d.expiry})),
+    // only the documents the worker added; status 'review' until your team approves it
+    documents: r.documents.map(d => ({
+      ...DOCUMENT_TYPES.find(t => t.id === d.type)!,
+      number: d.masked_number, expiry: d.expiry,
+      frontUri: d.front_url, backUri: d.back_url,
+      status: d.verified ? 'verified' : 'review',
+      submittedAt: d.submitted_at,
+    })),
     skills: r.skills ? {trade: r.skills.trade, years: r.skills.years, skills: r.skills.tags, languages: r.skills.languages, tools: r.skills.tools, history: r.skills.history} : null,
     completion: {total: r.completion.total, missing: r.completion.missing}, // [{id, label, sub}]
   };
 }
 ```
 
-`DOC_META` holds the static parts of each document type: name, `required`, `hasBack`, `hasExpiry`, `icon`, `numberLabel`, `numberPlaceholder` and `hint`. Copy them from `sampleData.ts`.
+`DOCUMENT_TYPES` (catalog.ts) holds every document type a worker can add: name, `required`, `hasBack`, `hasExpiry`, `icon`, `numberLabel`, `numberPlaceholder` and `hint`. The Documents page starts empty; "Add document" offers the types not added yet (required first). Each needs a front and back photo (capture or upload). A submitted document is `'review'` until your team verifies it; a `'verified'` one can't be replaced or deleted. `onUploadDocument` receives each submission, `onDeleteDocument` a deletion (only documents under review, after the Undo toast passes). Dev builds show a "simulate verification" link.
 
 ### Services (`services` prop)
 
@@ -247,12 +258,6 @@ import {ProfileServices} from '../profile-v2';
 
 export const services: Partial<ProfileServices> = {
   // lookupIfsc: default already calls https://ifsc.razorpay.com/{IFSC} (free, no key)
-
-  verifyUpi: async vpa => {
-    const r = await api.post('/payouts/verify-vpa', {vpa}); // your server → Razorpay X / Cashfree
-    return r.valid ? {ok: true, name: r.name} : {ok: false, reason: r.message ?? 'UPI ID not found'};
-  },
-
   pickDocumentPhoto: async () => {
     const res = await ImagePicker.launchCameraAsync({quality: 0.7, allowsEditing: true});
     // or launchImageLibraryAsync; ask the user with an ActionSheet first
@@ -262,9 +267,8 @@ export const services: Partial<ProfileServices> = {
 ```
 
 - **IFSC**: the built-in default works as is. Any well-formed 11-character code is looked up after a 350 ms pause. Save stays disabled until a branch is found.
-- **UPI**: the default is a **mock** that always succeeds. Real VPA name lookup needs a payout provider's secret key, so it **must** run on your server.
 - **Photos**: the default returns `mock://` uris so the flow can be clicked through. A real `file://` uri shows as the photo inside the slot.
-- **₹1 penny-drop**: your `onSaveBank` should start the test transfer server-side. The note on the page tells the worker it's coming.
+- **Bank accounts**: an added account can't be edited in the app and arrives as `status: 'review'`. Narvent's team verifies it on the backend (penny-drop or manual check) and the next profile fetch brings it back as `'verified'`. Only verified accounts can be chosen under "Payouts go to". Payouts go to bank accounts only (no UPI). Removing an account asks "Are you sure?" and then a WhatsApp code (`sendBankRemovalOtp` / `verifyBankRemovalOtp`; the defaults are mocks that accept 123456); the account receiving payouts can't be removed. Dev builds show a "simulate verification" link on accounts under review.
 
 ### Save callbacks
 
@@ -272,11 +276,11 @@ export const services: Partial<ProfileServices> = {
 |---|---|---|
 | `onSaveProfile` | Done is tapped in edit mode | `EditDraft` (personal, address, education) |
 | `onSaveSkills` | Save on the Skills page | `SkillsData` |
-| `onSaveBank` | Save on Bank details | `BankDetails` (incl. `bankName`/`branch` from the lookup) |
+| `onSaveBank` | Adding or removing an account, or changing where payouts go (each saves at once) | the whole `BankDetails`; a new account is the last in `accounts`, with `status: 'review'` |
 | `onUploadDocument` | Submit in the upload sheet | `DocumentUpload` (`frontUri`, `backUri?`, `number`, `expiry?`) |
 | `onAddMissing` | Add in Profile completion (not `skills`) | item id |
 | `onEditPhoto` | camera badge on the photo | — |
-| `onCopyId` | Nu.Id chip (default: `expo-clipboard`) | the id |
+| `onCopyId` | Narvent Id chip (default: `expo-clipboard`) | the id |
 
 Each save can return a Promise:
 

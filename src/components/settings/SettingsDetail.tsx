@@ -20,6 +20,8 @@ type Props = {
   /** fired by the page's button with the edited field values (profile / payment) */
   onSave?: (id: SettingsPageId, values: Record<string, string>) => void;
   logo?: { mark: any; wordmark: any };
+  notificationsOn?: boolean;
+  onToggleNotifications?: () => void;
 };
 
 export default function SettingsDetail({
@@ -28,6 +30,8 @@ export default function SettingsDetail({
   onBack,
   onSave,
   logo,
+  notificationsOn,
+  onToggleNotifications,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -79,6 +83,8 @@ export default function SettingsDetail({
               onChange={onChange}
               onButton={onButton}
               logo={logo}
+              toggleOn={notificationsOn}
+              onToggle={onToggleNotifications}
             />
           ))}
         </ScrollView>

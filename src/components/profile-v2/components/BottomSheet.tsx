@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   BackHandler,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { BlurView } from "expo-blur";
@@ -17,13 +18,33 @@ type Props = { open: boolean; onClose: () => void; children: React.ReactNode };
 
 /**
  * Inset bottom sheet with a dimmed backdrop. Tap outside or Android back to close.
- * Stays mounted until the close animation finishes.
+ * Stays mounted until the close animation finishes. Sits above the keyboard (OTP boxes, search
+ * fields): the keyboard's overlap is measured, since edge-to-edge Android no longer resizes the
+ * window for it.
  */
 export default function BottomSheet({ open, onClose, children }: Props) {
   const insets = useSafeAreaInsets();
   const glass = useGlass();
   const a = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(open);
+  const { height: winH } = useWindowDimensions();
+  const [kb, setKb] = useState(0);
+
+  // Lift above the keyboard while open. Overlap is measured, so a window that already resized
+  // for the keyboard adds nothing.
+  useEffect(() => {
+    if (!open) return;
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", (e) =>
+      setKb(Math.max(0, winH - e.endCoordinates.screenY)),
+    );
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setKb(0));
+    return () => {
+      show.remove();
+      hide.remove();
+      setKb(0);
+    };
+  }, [open, winH]);
 
   useEffect(() => {
     if (open) setMounted(true);
@@ -74,16 +95,17 @@ export default function BottomSheet({ open, onClose, children }: Props) {
           accessibilityLabel="Close"
         />
       </Animated.View>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.kav}
-        pointerEvents="box-none"
-      >
+      <View style={[styles.kav, { paddingBottom: kb }]} pointerEvents="box-none">
         <Animated.View
           accessibilityViewIsModal
           style={[
             styles.sheet,
-            { marginBottom: 8 + insets.bottom, transform: [{ translateY }] },
+            {
+              marginBottom: 8 + (kb > 0 ? 0 : insets.bottom),
+              // keep the top on screen when the keyboard takes most of it
+              maxHeight: Math.max(220, winH - kb - insets.top - 24),
+              transform: [{ translateY }],
+            },
             glass ? styles.glass : styles.flat,
           ]}
         >
@@ -110,7 +132,7 @@ export default function BottomSheet({ open, onClose, children }: Props) {
             {children}
           </ScrollView>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

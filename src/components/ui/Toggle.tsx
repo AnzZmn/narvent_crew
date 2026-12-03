@@ -8,6 +8,8 @@ type Props = {
   onChange?: (v: boolean) => void;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** "avail": teal track, for the Home availability card */
+  tone?: "light" | "avail";
 };
 
 /** 44×26 switch. */
@@ -16,7 +18,9 @@ export default function Toggle({
   onChange,
   disabled,
   accessibilityLabel,
+  tone = "light",
 }: Props) {
+  const avail = tone === "avail";
   const [a] = useState(() => new Animated.Value(value ? 1 : 0));
   useEffect(() => {
     Animated.spring(a, {
@@ -28,14 +32,18 @@ export default function Toggle({
   }, [value, a]);
   const bg = a.interpolate({
     inputRange: [0, 1],
-    outputRange: [C.toggleOff, C.violet],
+    outputRange: avail
+      ? [C.availOff, C.availAccent]
+      : [C.toggleOff, C.violet],
   });
   const x = a.interpolate({ inputRange: [0, 1], outputRange: [0, 18] });
   const track = (
     <Animated.View
       style={[styles.track, { backgroundColor: bg }, disabled && styles.off]}
     >
-      <Animated.View style={[styles.knob, { transform: [{ translateX: x }] }]} />
+      <Animated.View
+        style={[styles.knob, { transform: [{ translateX: x }] }]}
+      />
     </Animated.View>
   );
   if (!onChange) return track;

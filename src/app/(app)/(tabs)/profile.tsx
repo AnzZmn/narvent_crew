@@ -1,7 +1,11 @@
+import { useMemo } from "react";
 import ProfileFlow, {
   ProfileData,
+  ProfileWork,
   sampleProfile,
 } from "@/components/profile-v2";
+import { sampleWorkerDetails } from "@/components/worker-home";
+import { toCompletedWork, useBookedWorks } from "@/components/ongoing";
 import {
   ProfileSkeleton,
   TabLoadGate,
@@ -22,6 +26,21 @@ export default function ProfileTab() {
     refetchOnFocus: true,
   });
   const setOverlay = useTabOverlay();
+  // Work done in the app first, then the history. TODO: both from the API.
+  const { completed } = useBookedWorks();
+  const work = useMemo<ProfileWork>(
+    () => ({
+      earned: {
+        value: sampleWorkerDetails.earnings.total,
+        label: `earned in ${sampleWorkerDetails.earnings.month.slice(0, 3)}`,
+      },
+      recent: [
+        ...completed.map(toCompletedWork),
+        ...sampleWorkerDetails.completed,
+      ],
+    }),
+    [completed],
+  );
   return (
     <SwipeTabs tab="profile">
       <TabLoadGate
@@ -32,9 +51,12 @@ export default function ProfileTab() {
         {data && (
           <ProfileFlow
             data={data}
+            work={work}
             hideTabBar // the layout draws the bar
             onOverlayChange={setOverlay} // hides it while a page / sheet is open
             onSaveProfile={(d) => console.log(d)}
+            // TODO: upload the photo (local file uri) and save its URL; null = removed
+            onSavePhoto={(uri) => console.log("profile photo", uri)}
             onSaveSkills={(s) => console.log(s)}
             onSaveBank={(b) => console.log(b)}
             onUploadDocument={(u) => console.log(u)}

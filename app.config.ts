@@ -82,12 +82,21 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         },
       ],
       [
+        "expo-camera",
+        {
+          cameraPermission:
+            "Narvent uses the camera for your profile photo, sign-in and sign-off selfies, job proof photos and to scan your team's attendance QR codes",
+          microphonePermission: false,
+          recordAudioAndroid: false,
+        },
+      ],
+      [
         "expo-image-picker",
         {
           cameraPermission:
-            "Narvent uses the camera for your sign-in and sign-off selfies and job proof photos",
+            "Narvent uses the camera for your profile photo, sign-in and sign-off selfies, job proof photos and to scan your team's attendance QR codes",
           photosPermission:
-            "Narvent lets you upload proof photos for your assignment from your gallery",
+            "Narvent lets you pick your profile photo and upload proof photos for your assignment from your gallery",
           microphonePermission: false,
         },
       ],

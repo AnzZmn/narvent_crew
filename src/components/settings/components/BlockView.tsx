@@ -10,6 +10,7 @@ import {
 import Surface from "./Surface";
 import IconTile from "../../ui/IconTile";
 import GradientFill from "../../ui/GradientFill";
+import Toggle from "../../ui/Toggle";
 import { Chevron, PATHS } from "../../ui/icons";
 import { C, GAP, MONO, useGlass } from "../../ui/theme";
 import type { Block } from "../types";
@@ -23,6 +24,9 @@ type Props = {
   onChange: (key: string, v: string) => void;
   onButton: () => void;
   logo?: { mark: any; wordmark: any };
+  /** value + handler for a 'toggle' block */
+  toggleOn?: boolean;
+  onToggle?: () => void;
 };
 
 export default function BlockView({
@@ -33,9 +37,12 @@ export default function BlockView({
   onChange,
   onButton,
   logo,
+  toggleOn = false,
+  onToggle,
 }: Props) {
   const glass = useGlass();
   const [buttonPressed, setButtonPressed] = useState(false);
+  const [togglePressed, setTogglePressed] = useState(false);
   switch (b.type) {
     case "hero":
       return (
@@ -63,13 +70,42 @@ export default function BlockView({
       );
     case "meta":
       return <Text style={styles.meta}>{b.text}</Text>;
-    case "text":
+    case "text": {
+      const titled = !!(b.heading || b.subheading);
       return (
-        <View style={styles.textBlock}>
-          <Text style={styles.heading} accessibilityRole="header">
-            {b.heading}
-          </Text>
-          <Text style={styles.body}>{b.body}</Text>
+        <View style={b.heading ? styles.textBlock : styles.textMore}>
+          {!!b.heading && (
+            <Text style={styles.heading} accessibilityRole="header">
+              {b.heading}
+            </Text>
+          )}
+          {!!b.subheading && (
+            <Text
+              style={[styles.subheading, !b.heading && styles.subheadingOnly]}
+              accessibilityRole="header"
+            >
+              {b.subheading}
+            </Text>
+          )}
+          {!!b.body && (
+            <Text style={[styles.body, !titled && styles.bodyMore]}>
+              {b.body}
+            </Text>
+          )}
+        </View>
+      );
+    }
+    case "list":
+      return (
+        <View style={styles.list}>
+          {b.items.map((item, i) => (
+            <View key={i} style={styles.listItem}>
+              <Text style={styles.bullet} accessible={false}>
+                {"\u2022"}
+              </Text>
+              <Text style={styles.listText}>{item}</Text>
+            </View>
+          ))}
         </View>
       );
     case "row": {
@@ -149,6 +185,31 @@ export default function BlockView({
           />
         </View>
       );
+    case "toggle":
+      return (
+        <Surface radius={12} style={styles.rowCard}>
+          <Pressable
+            onPress={onToggle}
+            onPressIn={() => setTogglePressed(true)}
+            onPressOut={() => setTogglePressed(false)}
+            style={[
+              styles.rowInner,
+              styles.toggleInner,
+              togglePressed && { opacity: 0.7 },
+            ]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: toggleOn }}
+            accessibilityLabel={b.title}
+            accessibilityHint={b.sub}
+          >
+            <View style={styles.rowText}>
+              <Text style={styles.toggleTitle}>{b.title}</Text>
+              {!!b.sub && <Text style={styles.toggleSub}>{b.sub}</Text>}
+            </View>
+            <Toggle value={toggleOn} />
+          </Pressable>
+        </Surface>
+      );
     case "note":
       return (
         <View style={[styles.note, glass ? styles.noteGlass : styles.noteFlat]}>
@@ -224,7 +285,15 @@ const styles = StyleSheet.create({
   textBlock: { marginHorizontal: 20, marginTop: 18 },
   heading: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: C.ink },
   body: { marginTop: 6, fontSize: 12.5, lineHeight: 20, color: C.body },
-  rowCard: { marginHorizontal: GAP },
+  textMore: { marginHorizontal: 20, marginTop: 8 },
+  subheading: { marginTop: 10, fontSize: 13, lineHeight: 17, fontWeight: "600", color: C.ink },
+  subheadingOnly: { marginTop: 6 },
+  bodyMore: { marginTop: 0 },
+  list: { marginHorizontal: 20, marginTop: 8, gap: 4 },
+  listItem: { flexDirection: "row", gap: 8, paddingLeft: 4 },
+  bullet: { fontSize: 12.5, lineHeight: 20, color: C.violet },
+  listText: { flex: 1, fontSize: 12.5, lineHeight: 20, color: C.body },
+  rowCard: { marginHorizontal: GAP, marginTop: 16 },
   rowInner: {
     flexDirection: "row",
     alignItems: "center",
@@ -235,6 +304,9 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 13, lineHeight: 16, fontWeight: "500", color: C.ink },
   rowValue: { marginTop: 2, fontSize: 11.5, lineHeight: 15, color: C.violet },
+  toggleInner: { paddingVertical: 14 },
+  toggleTitle: { fontSize: 14, lineHeight: 18, fontWeight: "600", color: C.ink },
+  toggleSub: { marginTop: 3, fontSize: 12, lineHeight: 16, color: C.sub },
   chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   chipText: { fontSize: 10.5, fontWeight: "500" },
   field: { marginHorizontal: GAP, marginTop: 12 },

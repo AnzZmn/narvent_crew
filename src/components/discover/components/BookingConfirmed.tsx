@@ -11,39 +11,50 @@ import type { Booking, Job } from "../types";
 type Props = {
   job: Job;
   booking: Booking;
-  onChange: () => void;
+  /** Shows a "Chat with HR" button next to Done */
+  onChatHR?: () => void;
   onDone: () => void;
 };
 
-/** Sheet body after booking: check, message, summary rows, Change slot / Done. */
+/** Sheet body after booking: check, message, summary rows, Chat with HR / Done. */
 export default function BookingConfirmed({
   job,
   booking,
-  onChange,
+  onChatHR,
   onDone,
 }: Props) {
+  const approved = booking.status === "approved";
   const rows: [string, string, boolean?][] = [
     ["Job", job.title],
     ["When", booking.label],
     ["Pay", formatINR(job.pay) + " " + job.payUnit, true],
+    ["Status", approved ? "Confirmed by HR" : "Waiting for HR approval"],
   ];
   return (
     <View>
       <View style={styles.hero}>
         <View style={styles.check}>
           <GradientFill
-            colors={[C.violetTop, C.violet]}
+            colors={
+              approved ? [C.bookedTop, C.booked] : [C.awaitingTop, C.awaiting]
+            }
             stops={[0, 1]}
             radius={34}
           />
-          <Icon d={PATHS.check} size={30} color={C.white} strokeWidth={2.6} />
+          <Icon
+            d={approved ? PATHS.check : PATHS.clock}
+            size={30}
+            color={C.white}
+            strokeWidth={2.6}
+          />
         </View>
         <Text style={styles.title} accessibilityRole="header">
-          Slot booked
+          {approved ? "Slot confirmed" : "Sent for HR approval"}
         </Text>
         <Text style={styles.msg}>
-          {job.client.name} will confirm within 30 minutes. You’ll get the exact
-          address once they do.
+          {approved
+            ? "It’s in your Ongoing tab. Start work unlocks when you’re within 300 m of the site."
+            : "HR will review your booking. You’ll get a WhatsApp message when it’s confirmed, and then Start work appears in your Ongoing tab."}
         </Text>
       </View>
       <Panel style={styles.panel}>
@@ -57,15 +68,20 @@ export default function BookingConfirmed({
         ))}
       </Panel>
       <View style={styles.actions}>
-        <SoftButton
-          label="Change slot"
-          onPress={onChange}
-          height={46}
-          style={styles.a1}
-        />
+        {onChatHR && (
+          <SoftButton
+            label="Chat with HR"
+            icon={PATHS.chat}
+            onPress={onChatHR}
+            tone={approved ? "booked" : "awaiting"}
+            height={46}
+            style={styles.a1}
+          />
+        )}
         <PrimaryButton
           label="Done"
           onPress={onDone}
+          tone={approved ? "booked" : "awaiting"}
           height={46}
           fontSize={13.5}
           style={styles.a2}
@@ -84,8 +100,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    shadowColor: C.violet,
-    shadowOpacity: 0.5,
+    shadowColor: C.awaiting,
+    shadowOpacity: 0.35,
     shadowRadius: 15,
     shadowOffset: { width: 0, height: 14 },
   },

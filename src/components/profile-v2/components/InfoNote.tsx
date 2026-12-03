@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { C, font, useGlass } from "../../ui/theme";
 
-/** Tinted help note under a form (₹1 test transfer, UPI limits). */
+/** Tinted help note under a form (locked fields, account review). */
 export default function InfoNote({ children }: { children: React.ReactNode }) {
   const glass = useGlass();
   return (

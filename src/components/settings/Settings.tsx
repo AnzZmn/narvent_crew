@@ -12,22 +12,25 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScreenBackground from "../ui/ScreenBackground";
-import DetailHeader from "../ui/DetailHeader";
-import Surface from "./components/Surface";
-import SectionPill from "./components/SectionPill";
 import SettingsRow from "./components/SettingsRow";
-import GradientFill from "../ui/GradientFill";
-import { Chevron } from "../ui/icons";
+import { BackArrow, Icon, PATHS } from "../ui/icons";
 import SettingsDetail from "./SettingsDetail";
-import { ABOUT_ROWS, ACCOUNT_ROWS, samplePages, sampleUser } from "./pages";
-import { C, DETAIL_MS, GAP, GLASS_BG, Variant, VariantContext } from "../ui/theme";
-import type { SettingsPage, SettingsPageId, SettingsUser } from "./types";
+import { SETTINGS_ROWS, samplePages } from "./pages";
+import {
+  C,
+  DETAIL_MS,
+  font,
+  GLASS_BG,
+  useGlass,
+  Variant,
+  VariantContext,
+} from "../ui/theme";
+import type { SettingsPage, SettingsPageId } from "./types";
 
 export type SettingsProps = {
   onBack: () => void;
-  user?: SettingsUser;
   pages?: Partial<Record<SettingsPageId, SettingsPage>>;
-  /** return true to handle a row yourself (e.g. route to the existing MyProfile / PaymentSettings) */
+  /** return true to handle a row yourself instead of opening its built-in page */
   onOpenPage?: (id: SettingsPageId) => boolean | void;
   onSave?: (id: SettingsPageId, values: Record<string, string>) => void;
   notificationsOn?: boolean;
@@ -52,9 +55,11 @@ export default function Settings(props: SettingsProps) {
   );
 }
 
+/** Screen gutter for the list layout (wider than the shared GAP). */
+const SIDE = 20;
+
 function SettingsBody({
   onBack,
-  user = sampleUser,
   pages,
   onOpenPage,
   onSave,
@@ -66,13 +71,15 @@ function SettingsBody({
   active = true,
   onPageChange,
 }: SettingsProps) {
-  const [logoutPressed, setLogoutPressed] = useState(false);
+  const glass = useGlass();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const all = { ...samplePages, ...pages };
   const [page, setPage] = useState<SettingsPageId | null>(null);
   const [shown, setShown] = useState<SettingsPageId | null>(null);
   const [notifLocal, setNotifLocal] = useState(true);
+  const [backPressed, setBackPressed] = useState(false);
+  const [logoutPressed, setLogoutPressed] = useState(false);
   const notif = notificationsOn ?? notifLocal;
   const x = useRef(new Animated.Value(0)).current;
 
@@ -123,97 +130,66 @@ function SettingsBody({
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <ScreenBackground gradient={GLASS_BG} />
-      <View style={{ paddingTop: insets.top }}>
-        <DetailHeader title="Settings" onBack={onBack} style={styles.header} />
-      </View>
+      {glass ? (
+        <ScreenBackground gradient={GLASS_BG} />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.flatBg]} />
+      )}
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 34 }}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <Pressable
-          onPress={() => open("profile")}
+          onPress={onBack}
+          onPressIn={() => setBackPressed(true)}
+          onPressOut={() => setBackPressed(false)}
+          hitSlop={8}
+          style={[styles.back, backPressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel={`${user.name}, open My Profile`}
+          accessibilityLabel="Back to Home"
         >
-          {({ pressed }) => (
-            <Surface style={[styles.profile, pressed && { opacity: 0.7 }]}>
-              <View style={styles.avatar}>
-                <GradientFill
-                  colors={[C.violetSoft, C.violet]}
-                  stops={[0, 1]}
-                  radius={26}
-                />
-                <Text style={styles.initials}>{user.initials}</Text>
-              </View>
-              <View style={styles.profileText}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {user.name}
-                </Text>
-                <Text style={styles.phone} numberOfLines={1}>
-                  {user.phone}
-                </Text>
-              </View>
-              {user.verified && (
-                <View style={styles.chip}>
-                  <Text style={styles.chipText}>Verified</Text>
-                </View>
-              )}
-              <Chevron />
-            </Surface>
-          )}
+          <BackArrow />
         </Pressable>
 
-        <SectionPill title="Account" />
-        <Surface style={styles.group}>
-          {ACCOUNT_ROWS.map((r, i) => (
-            <SettingsRow
-              key={r.id}
-              icon={r.icon}
-              label={r.label}
-              sub={r.sub}
-              first={i === 0}
-              onPress={() => open(r.id)}
-            />
-          ))}
-        </Surface>
+        <View style={styles.titleBlock}>
+          <Text style={styles.title} accessibilityRole="header">
+            Settings
+          </Text>
+          <Text style={styles.subtitle}>Manage your preferences</Text>
+        </View>
 
-        <SectionPill title="Preferences" />
-        <Surface style={styles.group}>
+        <View style={styles.rule} />
+
+        {SETTINGS_ROWS.map((r) => (
           <SettingsRow
-            icon="bell"
-            label="Notifications"
-            sub={notif ? "Job alerts and payout updates on" : "Off"}
-            first
-            toggle={notif}
-            onPress={toggleNotif}
+            key={r.id}
+            icon={r.icon}
+            label={r.label}
+            sub={r.sub}
+            tile={r.tile}
+            ink={r.ink}
+            onPress={() => open(r.id)}
           />
-        </Surface>
-
-        <SectionPill title="About Us" />
-        <Surface style={styles.group}>
-          {ABOUT_ROWS.map((r, i) => (
-            <SettingsRow
-              key={r.id}
-              icon={r.icon}
-              label={r.label}
-              sub={r.sub}
-              first={i === 0}
-              onPress={() => open(r.id)}
-            />
-          ))}
-        </Surface>
+        ))}
 
         <Pressable
           onPress={onLogout}
           onPressIn={() => setLogoutPressed(true)}
-          onPressOut={() => setLogoutPressed(true)}
-          style={[styles.logout, logoutPressed && { opacity: 0.6 }]}
+          onPressOut={() => setLogoutPressed(false)}
+          style={[styles.logout, logoutPressed && styles.pressed]}
           accessibilityRole="button"
         >
+          <Icon d={PATHS.logout} size={20} color={C.dangerText} strokeWidth={1.8} />
           <Text style={styles.logoutText}>Log out</Text>
         </Pressable>
-        <Text style={styles.version}>{`Narvent v${version}`}</Text>
+
+        <View style={styles.footer}>
+          <Text style={styles.brand}>NARVENT</Text>
+          <Text style={styles.version}>{`Worker App · Version ${version}`}</Text>
+        </View>
       </ScrollView>
 
       {shown && (
@@ -238,6 +214,8 @@ function SettingsBody({
             onBack={close}
             onSave={onSave}
             logo={logo}
+            notificationsOn={notif}
+            onToggleNotifications={toggleNotif}
           />
         </Animated.View>
       )}
@@ -246,47 +224,42 @@ function SettingsBody({
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 8 },
-  profile: {
-    marginHorizontal: GAP,
-    marginTop: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    flexDirection: "row",
+  flatBg: { backgroundColor: C.white },
+  content: { flexGrow: 1, paddingHorizontal: SIDE },
+  pressed: { opacity: 0.6 },
+  back: {
+    width: 44,
+    height: 44,
+    marginLeft: -10,
     alignItems: "center",
-    gap: 14,
+    justifyContent: "center",
   },
-  avatar: {
-    width: 52,
+  titleBlock: { marginTop: 10, gap: 6 },
+  title: { ...font("700", 30, C.ink, 36), letterSpacing: -0.4 },
+  subtitle: font("400", 15, C.sub, 20),
+  rule: {
+    marginTop: 22,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "rgba(14,14,20,0.16)",
+  },
+  logout: {
+    marginTop: 22,
     height: 52,
     borderRadius: 26,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: C.violet,
-  },
-  initials: { fontSize: 17, fontWeight: "700", color: "#FFFFFF" },
-  profileText: { flex: 1, minWidth: 0 },
-  name: { fontSize: 15, lineHeight: 18, fontWeight: "700", color: C.ink },
-  phone: { marginTop: 4, fontSize: 11.5, color: C.muted },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-    backgroundColor: C.chipBg,
-  },
-  chipText: { fontSize: 10.5, fontWeight: "500", color: C.chipText },
-  group: { marginHorizontal: GAP, paddingHorizontal: 14 },
-  logout: {
-    marginHorizontal: GAP,
-    marginTop: 22,
-    height: 48,
-    borderRadius: 24,
     borderWidth: 1.5,
     borderColor: C.dangerBorder,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 10,
   },
-  logoutText: { fontSize: 14, fontWeight: "500", color: C.danger },
-  version: { marginTop: 14, textAlign: "center", fontSize: 11, color: C.faint },
+  logoutText: font("600", 15, C.dangerText),
+  footer: {
+    marginTop: "auto",
+    paddingTop: 28,
+    alignItems: "center",
+    gap: 6,
+  },
+  brand: { ...font("600", 15, C.body), letterSpacing: 3 },
+  version: font("400", 13, C.sub, 17),
 });

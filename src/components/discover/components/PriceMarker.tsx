@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Icon } from "../../ui/icons";
+import { Icon, PATHS } from "../../ui/icons";
 import { C, font } from "../../ui/theme";
 
 type Props = {
@@ -7,40 +7,85 @@ type Props = {
   icon: string;
   selected: boolean;
   urgent?: boolean;
+  /** the worker's booking: blue pin with a clock while HR reviews it, green with a check once approved */
+  booking?: "pending" | "approved";
 };
+
+const BOOKING = {
+  pending: {
+    accent: C.awaiting,
+    bg: C.awaitingBg,
+    tile: C.awaitingTile,
+    icon: PATHS.clock,
+  },
+  approved: {
+    accent: C.booked,
+    bg: C.bookedBg,
+    tile: C.bookedTile,
+    icon: PATHS.check,
+  },
+} as const;
 
 /**
  * Price bubble with a tail. The marker's anchor is bottom-centre, so the tail
- * tip sits on the job's coordinate. Selected = solid violet and slightly larger.
- * Extra padding leaves room for the shadow (Android snapshots clip otherwise).
+ * tip sits on the job's coordinate. Selected = solid (violet, or the booking's
+ * colour) and slightly larger. Extra padding leaves room for the shadow
+ * (Android snapshots clip otherwise).
  */
-export default function PriceMarker({ label, icon, selected, urgent }: Props) {
-  const bg = selected ? C.violet : C.white;
-  const bd = selected ? C.violet : "rgba(125,59,255,0.2)";
+export default function PriceMarker({
+  label,
+  icon,
+  selected,
+  urgent,
+  booking,
+}: Props) {
+  const b = booking ? BOOKING[booking] : null;
+  const accent = b?.accent ?? C.violet;
+  const bg = selected ? accent : (b?.bg ?? C.white);
+  const bd = selected ? accent : b ? accent : "rgba(125,59,255,0.2)";
   return (
     <View style={[styles.wrap, selected && styles.big]} collapsable={true}>
-      <View style={[styles.bubble, { backgroundColor: bg, borderColor: bd }]}>
+      <View
+        style={[
+          styles.bubble,
+          { backgroundColor: bg, borderColor: bd },
+          b && { borderWidth: 1.5, shadowColor: accent },
+        ]}
+      >
         <View
           style={[
             styles.dot,
-            { backgroundColor: selected ? "rgba(255,255,255,0.22)" : C.tile },
+            {
+              backgroundColor: selected
+                ? "rgba(255,255,255,0.22)"
+                : (b?.tile ?? C.tile),
+            },
           ]}
         >
           <Icon
-            d={icon}
+            d={b?.icon ?? icon}
             size={12}
-            strokeWidth={2.2}
-            color={selected ? C.white : C.violet}
+            strokeWidth={b ? 2.6 : 2.2}
+            color={selected ? C.white : accent}
           />
         </View>
         <Text
-          style={[styles.price, { color: selected ? C.white : C.markerInk }]}
+          style={[
+            styles.price,
+            { color: selected ? C.white : b ? accent : C.markerInk },
+          ]}
         >
           {label}
         </Text>
         {urgent && <View style={styles.urgent} />}
       </View>
-      <View style={[styles.tail, { backgroundColor: bg, borderColor: bd }]} />
+      <View
+        style={[
+          styles.tail,
+          { backgroundColor: bg, borderColor: bd },
+          b && styles.tailThick,
+        ]}
+      />
     </View>
   );
 }
@@ -91,4 +136,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     elevation: 4,
   },
+  tailThick: { borderRightWidth: 1.5, borderBottomWidth: 1.5 },
 });

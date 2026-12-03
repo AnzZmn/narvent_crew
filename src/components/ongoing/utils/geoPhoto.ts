@@ -33,6 +33,11 @@ type Options = {
   source: 'camera' | 'library';
   /** front camera, for selfies */
   front?: boolean;
+  /**
+   * default true. false (audit works): attach the GPS fix when there is one, but never fail
+   * for lack of location or location permission.
+   */
+  requireLocation?: boolean;
 };
 
 /**
@@ -42,9 +47,9 @@ type Options = {
  *   At least one of the two is required.
  * Resolves null when the worker cancels. Throws GeoPhotoError otherwise.
  */
-export async function captureGeotaggedPhoto({source, front = false}: Options): Promise<ProofPhoto | null> {
+export async function captureGeotaggedPhoto({source, front = false, requireLocation = true}: Options): Promise<ProofPhoto | null> {
   const loc = await Location.requestForegroundPermissionsAsync();
-  if (!loc.granted) throw new GeoPhotoError('location-permission', 'Location permission denied');
+  if (!loc.granted && requireLocation) throw new GeoPhotoError('location-permission', 'Location permission denied');
 
   if (source === 'camera') {
     const cam = await ImagePicker.requestCameraPermissionsAsync();
@@ -52,7 +57,7 @@ export async function captureGeotaggedPhoto({source, front = false}: Options): P
   }
 
   // Start the fix while the camera / picker is open so it's ready when the photo is.
-  const fix = Location.getCurrentPositionAsync({accuracy: Location.Accuracy.High}).catch(() => null);
+  const fix = loc.granted ? Location.getCurrentPositionAsync({accuracy: Location.Accuracy.High}).catch(() => null) : Promise.resolve(null);
 
   const options: ImagePicker.ImagePickerOptions = {mediaTypes: ['images'], quality: 0.6, exif: true};
   const res =
@@ -71,7 +76,7 @@ export async function captureGeotaggedPhoto({source, front = false}: Options): P
     : null;
   const photoLocation = exifGps(asset.exif);
 
-  if (source === 'camera' ? !location : !location && !photoLocation) {
+  if (requireLocation && (source === 'camera' ? !location : !location && !photoLocation)) {
     throw new GeoPhotoError('no-location', 'No location for the photo');
   }
 

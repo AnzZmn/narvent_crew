@@ -259,7 +259,7 @@ export function buildBreakdown(b: BreakdownInput): PaymentBreakdown {
   };
 }
 
-const UPI = 'UPI ••42';
+const BANK = 'SBI ••4821';
 const payout = (id: string, title: string, trade: Trade, date: string, location: string, hours: number, b: BreakdownInput): PayoutItem => ({
   id,
   title,
@@ -267,13 +267,13 @@ const payout = (id: string, title: string, trade: Trade, date: string, location:
   date,
   location,
   hours,
-  breakdown: buildBreakdown({method: UPI, ...b}),
+  breakdown: buildBreakdown({method: BANK, ...b}),
 });
 
 const samplePayouts: EarningsPayoutsData = {
   monthLabel: 'Nov 2026',
   rangeLabel: '1–30 Nov',
-  nextPayout: {amount: 500, date: '1 Dec', laterAmount: 700, laterDate: '2 Dec', method: UPI},
+  nextPayout: {amount: 500, date: '1 Dec', laterAmount: 700, laterDate: '2 Dec', method: BANK},
   history: [
     {
       month: 'November 2026',
@@ -304,7 +304,7 @@ export const sampleWorkerDetails: WorkerDetailsData = {
     {id: 'p1', title: 'Painting Work', amount: '₹ 700', meta: 'March 15', status: 'paid',
       breakdown: buildBreakdown({base: 500, travel: 100, food: 50, bonus: 50, paid: 700, fee: 30, status: 'paid', clientDate: '15 Mar 2026', expected: '18 Mar 2026', actual: '18 Mar 2026', ref: 'NRT-3C71D'})},
     {id: 'p2', title: 'Delivery Work', amount: '₹ 500', meta: 'Thrissur', status: 'paid',
-      breakdown: buildBreakdown({base: 400, travel: 80, food: 40, deductions: 20, paid: 500, fee: 25, status: 'paid', clientDate: '20 Mar 2026', expected: '23 Mar 2026', actual: '22 Mar 2026', ref: 'NRT-5A02E', method: 'UPI'})},
+      breakdown: buildBreakdown({base: 400, travel: 80, food: 40, deductions: 20, paid: 500, fee: 25, status: 'paid', clientDate: '20 Mar 2026', expected: '23 Mar 2026', actual: '22 Mar 2026', ref: 'NRT-5A02E', method: BANK})},
     {id: 'p3', title: 'Electrical Maintenance', amount: '₹ 1,550', meta: 'April 2', status: 'pending',
       breakdown: buildBreakdown({base: 1100, travel: 150, food: 100, other: 50, bonus: 100, overtime: 100, deductions: 50, paid: 0, fee: 50, status: 'processing', clientDate: '26 Sep 2026', expected: '29 Sep 2026', ref: 'NRT-8F29A'})},
     {id: 'p4', title: 'Installation Work', amount: '₹ 2,600', meta: 'Kochi', status: 'pending',

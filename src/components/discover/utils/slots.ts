@@ -26,14 +26,29 @@ const MONTH = [
 ];
 const pad = (n: number) => (n < 10 ? "0" + n : "" + n);
 
+/** YYYY-MM-DD in local time, the key the API uses for a day. */
+export const toDayKey = (d: Date) =>
+  d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+
+/** "2026-12-02" → local midnight on that day */
+export function fromDayKey(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** today ± `offset` days, as a key */
+export const dayKeyFromToday = (offset = 0, from = new Date()) =>
+  toDayKey(
+    new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset),
+  );
+
 /** Next `count` days starting today (local time). */
 export function buildDays(count = 6, from = new Date()): Day[] {
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
     return {
       date: d,
-      key:
-        d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()),
+      key: toDayKey(d),
       short: i === 0 ? "Today" : i === 1 ? "Tmrw" : WEEK[d.getDay()],
       dayNum: d.getDate(),
       long: WEEK[d.getDay()] + ", " + d.getDate() + " " + MONTH[d.getMonth()],

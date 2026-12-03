@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { Keyboard, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import JobMap, { JobMapHandle } from "./components/JobMap";
 import { TRADE_FILTERS, TradeFilter } from "./components/TradeChips";
@@ -7,17 +7,21 @@ import LocateButton from "./components/LocateButton";
 import JobCarousel, { JobCarouselHandle } from "./components/JobCarousel";
 import JobSheet from "./components/JobSheet";
 import JobDetails from "./components/JobDetails";
+import BookingOtp from "./components/BookingOtp";
 import BookingConfirmed from "./components/BookingConfirmed";
+import SoftButton from "./components/SoftButton";
 import PrimaryButton from "../ui/PrimaryButton";
+import { Icon, PATHS } from "../ui/icons";
 import Toast from "../ui/Toast";
 import TabBar, { Tab, TAB_BAR_HEIGHT } from "../ui/tabbar/TabBar";
 import { C, Variant, VariantContext } from "../ui/theme";
 import { SAMPLE_JOBS, SAMPLE_USER } from "./sampleJobs";
 import { distanceKm, formatKm, regionAround } from "./utils/geo";
-import { buildDays, demoAvailability } from "./utils/slots";
 import { openDirections } from "./utils/directions";
+import { openHRChat } from "./utils/whatsapp";
+import { slotCounts, slotLabel } from "./utils/format";
 import { useUserLocation } from "./hooks/useUserLocation";
-import type { Booking, Day, Job, LatLng, TimeSlot } from "./types";
+import type { Booking, Job, LatLng } from "./types";
 
 export type DiscoverFlowProps = {
   /** Open jobs to show. Omit for the mockup data. */
@@ -40,17 +44,44 @@ export type DiscoverFlowProps = {
   onTabChange?: (tab: Tab) => void;
   /** Fires true while the job sheet is open, so the layout can hide the tab bar. */
   onOverlayChange?: (open: boolean) => void;
-  /** Bookings the worker already has (jobId → booking), e.g. from your API. */
+  /** Bookings the worker already has (jobId → booking), e.g. from your API. Shown as a chip on the job card. */
   initialBookings?: Record<string, Booking>;
-  /** Return the start times for a job on a day. Sync or async. Default: demo pattern. */
-  getAvailability?: (job: Job, day: Day) => TimeSlot[] | Promise<TimeSlot[]>;
-  /** Persist the booking. Throw to show an error toast and keep the sheet open. */
-  onBook?: (booking: Booking, job: Job) => void | Promise<void>;
+  /** Override "Chat with HR". Default: opens WhatsApp to job.hr.whatsapp with a prefilled message. */
+  onChatHR?: (job: Job) => void;
+  /**
+   * "Book slot": send a WhatsApp OTP to the worker. Reject with a readable
+   * message to show it. Without this (and onVerifyBookingOtp) dev builds run a
+   * demo that accepts DEMO_OTP, and release builds hide "Book slot".
+   */
+  onSendBookingOtp?: (
+    job: Job,
+  ) => Promise<{ maskedPhone?: string; resendIn?: number }>;
+  /** Check the code and book. Resolve with the booking; reject with a readable message. */
+  onVerifyBookingOtp?: (job: Job, code: string) => Promise<Booking>;
+  /** Fires after a slot is confirmed, e.g. to add it to the Ongoing tab. */
+  onBooked?: (booking: Booking, job: Job) => void;
   /** Override the Directions button. Default: Apple Maps / Google Maps deep link. */
   onDirections?: (job: Job) => void;
 };
 
-const SHEET_DAYS = 6;
+const NO_BOOKINGS: Record<string, Booking> = {};
+const RESEND_AFTER_S = 30;
+/** Demo builds only (no OTP handlers passed) */
+export const DEMO_OTP = "123456";
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const demoSend = async () => {
+  await wait(600);
+  return { maskedPhone: "+91 ••••• 43210", resendIn: RESEND_AFTER_S };
+};
+const demoVerify = async (job: Job, code: string): Promise<Booking> => {
+  await wait(700);
+  if (code !== DEMO_OTP) throw new Error("That code isn’t right.");
+  // a new booking always starts as "waiting for HR approval"
+  return { jobId: job.id, label: slotLabel(job), status: "pending" };
+};
+
+type SheetStage = "details" | "otp" | "booked";
 
 export default function DiscoverFlow({ variant, ...props }: DiscoverFlowProps) {
   const inner = <DiscoverInner {...props} />;
@@ -72,8 +103,10 @@ function DiscoverInner({
   onTabChange,
   onOverlayChange,
   initialBookings,
-  getAvailability,
-  onBook,
+  onChatHR,
+  onSendBookingOtp,
+  onVerifyBookingOtp,
+  onBooked,
   onDirections,
 }: Omit<DiscoverFlowProps, "variant">) {
   const insets = useSafeAreaInsets();
@@ -155,72 +188,96 @@ function DiscoverInner({
     if (first) map.current?.focus(first.coordinate, focusOffset);
   };
 
-  // sheet + booking
-  const days = useMemo(() => buildDays(SHEET_DAYS), []);
+  // job sheet
+  // When the parent tracks bookings (onBooked → its store → initialBookings), its copy is
+  // the source of truth: HR's approval / decline and dismissals arrive through it. A local
+  // copy is kept only when nobody else does, so a stale "pending" can't mask an update.
+  const [booked, setBooked] = useState<Record<string, Booking>>({});
+  const bookings = useMemo(
+    () =>
+      onBooked
+        ? (initialBookings ?? NO_BOOKINGS)
+        : { ...(initialBookings ?? NO_BOOKINGS), ...booked },
+    [onBooked, initialBookings, booked],
+  );
   const [sheetJob, setSheetJob] = useState<Job | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [dayIndex, setDayIndex] = useState(0);
-  const [timeIndex, setTimeIndex] = useState<number | null>(null);
-  const [times, setTimes] = useState<TimeSlot[] | null>(null);
-  const [bookings, setBookings] = useState<Record<string, Booking>>(
-    initialBookings ?? {},
-  );
-  const [confirmed, setConfirmed] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (initialBookings) setBookings((b) => ({ ...initialBookings, ...b }));
-  }, [initialBookings]);
+  const [stage, setStage] = useState<SheetStage>("details");
 
   useEffect(() => onOverlayChange?.(sheetOpen), [sheetOpen, onOverlayChange]);
 
-  useEffect(() => {
-    if (!sheetJob || confirmed) return;
-    let alive = true;
-    setTimes(null);
-    const day = days[dayIndex];
-    Promise.resolve(
-      getAvailability
-        ? getAvailability(sheetJob, day)
-        : demoAvailability(sheetJob, day, dayIndex),
-    )
-      .then((t) => alive && setTimes(t))
-      .catch(() => alive && setTimes([]));
-    return () => {
-      alive = false;
-    };
-  }, [sheetJob, dayIndex, confirmed, days, getAvailability]);
+  const openJob = useCallback((job: Job) => {
+    setSheetJob(job);
+    setStage("details");
+    setSheetOpen(true);
+  }, []);
 
-  const openJob = useCallback(
-    (job: Job) => {
-      setSheetJob(job);
-      setDayIndex(0);
-      setTimeIndex(null);
-      setConfirmed(!!bookings[job.id]);
-      setSheetOpen(true);
-    },
-    [bookings],
-  );
+  const closeSheet = () => {
+    Keyboard.dismiss();
+    setSheetOpen(false);
+  };
 
-  const book = async () => {
-    if (!sheetJob || timeIndex == null || !times) return;
-    const day = days[dayIndex];
-    const b: Booking = {
-      jobId: sheetJob.id,
-      date: day.key,
-      time: times[timeIndex].time,
-      label: day.short + ", " + times[timeIndex].time,
-    };
-    setBusy(true);
+  // booking: Book slot → WhatsApp OTP → verify → booked
+  const demoBooking = !onSendBookingOtp && __DEV__;
+  const sendOtp = onSendBookingOtp ?? (demoBooking ? demoSend : undefined);
+  const verifyOtp =
+    onVerifyBookingOtp ?? (demoBooking ? demoVerify : undefined);
+  const [otp, setOtp] = useState<{ maskedPhone?: string; resendAt: number }>({
+    resendAt: 0,
+  });
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+
+  const requestOtp = async (job: Job) => {
+    if (!sendOtp || sending) return;
+    setSending(true);
     try {
-      await onBook?.(b, sheetJob);
-      setBookings((prev) => ({ ...prev, [sheetJob.id]: b }));
-      setConfirmed(true);
-    } catch {
-      flash("Couldn’t book that slot. Try again.");
+      const r = await sendOtp(job);
+      setOtp({
+        maskedPhone: r.maskedPhone,
+        resendAt: Date.now() + (r.resendIn ?? RESEND_AFTER_S) * 1000,
+      });
+      setOtpError(null);
+      setStage("otp");
+    } catch (e) {
+      const msg =
+        e instanceof Error && e.message
+          ? e.message
+          : "Couldn’t send the code. Try again.";
+      if (stage === "otp") setOtpError(msg);
+      else flash(msg);
     } finally {
-      setBusy(false);
+      setSending(false);
     }
+  };
+
+  const confirmOtp = async (job: Job, code: string) => {
+    if (!verifyOtp || verifying) return;
+    setVerifying(true);
+    setOtpError(null);
+    try {
+      const b = await verifyOtp(job, code);
+      Keyboard.dismiss();
+      setBooked((prev) => ({ ...prev, [job.id]: b }));
+      setStage("booked");
+      onBooked?.(b, job);
+    } catch (e) {
+      setOtpError(
+        e instanceof Error && e.message
+          ? e.message
+          : "That code didn’t work. Try again.",
+      );
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const chatWithHR = (job: Job) => {
+    if (onChatHR) return onChatHR(job);
+    openHRChat(job).catch(() =>
+      flash("Couldn’t open WhatsApp. Is it installed?"),
+    );
   };
 
   const directions = useCallback(
@@ -235,7 +292,6 @@ function DiscoverInner({
   const subtitle = loading
     ? "Finding work near you…"
     : count + (count === 1 ? " job " : " jobs ") + areaLabel;
-  const canBook = timeIndex != null && !!times && !times[timeIndex]?.full;
 
   const trades = useMemo(
     () =>
@@ -255,6 +311,7 @@ function DiscoverInner({
         ref={map}
         jobs={visible}
         selectedId={selected?.id}
+        bookings={bookings}
         user={user}
         initialRegion={initialRegion}
         focusOffset={focusOffset}
@@ -296,53 +353,109 @@ function DiscoverInner({
 
       <JobSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={closeSheet}
         footer={
-          sheetJob && !confirmed ? (
-            <PrimaryButton
-              height={50}
-              fontSize={13.5}
-              disabled={!canBook}
-              loading={busy}
-              onPress={book}
-              label={
-                canBook && times
-                  ? "Book slot · " +
-                    days[dayIndex].short +
-                    ", " +
-                    times[timeIndex!].time
-                  : "Pick a start time"
-              }
-            />
+          sheetJob && stage === "details" && (sheetJob.hr || sendOtp) ? (
+            <View style={styles.actions}>
+              {sheetJob.hr && (
+                <SoftButton
+                  label="Chat with HR"
+                  icon={PATHS.chat}
+                  height={50}
+                  onPress={() => chatWithHR(sheetJob)}
+                  style={styles.action}
+                />
+              )}
+              {sendOtp &&
+                (bookings[sheetJob.id]?.status === "approved" ? (
+                  <PrimaryButton
+                    height={50}
+                    fontSize={13.5}
+                    disabled
+                    tone="booked"
+                    icon={
+                      <Icon
+                        d={PATHS.check}
+                        size={16}
+                        color={C.white}
+                        strokeWidth={2.2}
+                      />
+                    }
+                    label="Slot confirmed"
+                    style={styles.action}
+                  />
+                ) : bookings[sheetJob.id]?.status === "pending" ? (
+                  <PrimaryButton
+                    height={50}
+                    fontSize={13.5}
+                    disabled
+                    tone="awaiting"
+                    icon={
+                      <Icon
+                        d={PATHS.clock}
+                        size={16}
+                        color={C.white}
+                        strokeWidth={2.2}
+                      />
+                    }
+                    label="Waiting for HR"
+                    style={styles.action}
+                  />
+                ) : slotCounts(sheetJob).vacant === 0 ? (
+                  <PrimaryButton
+                    height={50}
+                    fontSize={13.5}
+                    disabled
+                    label="All slots filled"
+                    style={styles.action}
+                  />
+                ) : (
+                  <PrimaryButton
+                    height={50}
+                    fontSize={13.5}
+                    loading={sending}
+                    onPress={() => requestOtp(sheetJob)}
+                    label="Book slot"
+                    style={styles.action}
+                  />
+                ))}
+            </View>
           ) : undefined
         }
       >
-        {sheetJob &&
-          (confirmed && bookings[sheetJob.id] ? (
-            <BookingConfirmed
-              job={sheetJob}
-              booking={bookings[sheetJob.id]}
-              onChange={() => {
-                setConfirmed(false);
-                setTimeIndex(null);
-              }}
-              onDone={() => setSheetOpen(false)}
-            />
-          ) : (
-            <JobDetails
-              job={sheetJob}
-              distance={distances[sheetJob.id]}
-              days={days}
-              dayIndex={dayIndex}
-              onDay={(i) => {
-                setDayIndex(i);
-                setTimeIndex(null);
-              }}
-              times={times}
-              timeIndex={timeIndex}
-              onTime={setTimeIndex}
-            />
-          ))}
+        {sheetJob && stage === "details" && (
+          <JobDetails
+            job={sheetJob}
+            distance={distances[sheetJob.id]}
+            onLocationPress={() => directions(sheetJob)}
+          />
+        )}
+        {sheetJob && stage === "otp" && (
+          <BookingOtp
+            key={otp.resendAt}
+            job={sheetJob}
+            maskedPhone={otp.maskedPhone}
+            resendAt={otp.resendAt}
+            verifying={verifying}
+            resending={sending}
+            error={otpError}
+            onVerify={(code) => confirmOtp(sheetJob, code)}
+            onResend={() => requestOtp(sheetJob)}
+            onBack={() => {
+              Keyboard.dismiss();
+              setStage("details");
+            }}
+            demoCode={demoBooking ? DEMO_OTP : undefined}
+          />
+        )}
+        {sheetJob && stage === "booked" && bookings[sheetJob.id] && (
+          <BookingConfirmed
+            job={sheetJob}
+            booking={bookings[sheetJob.id]}
+            onChatHR={sheetJob.hr ? () => chatWithHR(sheetJob) : undefined}
+            onDone={closeSheet}
+          />
+        )}
       </JobSheet>
 
       <Toast message={toast} offset={118} />
@@ -352,4 +465,6 @@ function DiscoverInner({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.flatBg },
+  actions: { flexDirection: "row", columnGap: 8 },
+  action: { flex: 1 },
 });

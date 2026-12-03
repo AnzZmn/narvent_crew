@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
+  Keyboard,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +18,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   children: React.ReactNode;
-  /** Pinned under the scroll area (e.g. the Book button). */
+  /** Pinned under the scroll area (e.g. the Book slot / Chat with HR buttons). */
   footer?: React.ReactNode;
 };
 
@@ -26,6 +29,26 @@ export default function JobSheet({ open, onClose, children, footer }: Props) {
   const a = useRef(new Animated.Value(0)).current;
   const [h, setH] = useState(900);
   const [mounted, setMounted] = useState(open);
+  const { height: winH } = useWindowDimensions();
+  const [kb, setKb] = useState(0);
+
+  // Lift the sheet above the keyboard (OTP entry). Overlap is measured, so a
+  // window that already resized for the keyboard (Android) adds nothing.
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(
+      ios ? "keyboardWillShow" : "keyboardDidShow",
+      (e) => setKb(Math.max(0, winH - e.endCoordinates.screenY)),
+    );
+    const hide = Keyboard.addListener(
+      ios ? "keyboardWillHide" : "keyboardDidHide",
+      () => setKb(0),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [winH]);
 
   useEffect(() => {
     if (open) setMounted(true);
@@ -65,7 +88,7 @@ export default function JobSheet({ open, onClose, children, footer }: Props) {
         style={[
           styles.sheet,
           !glass && styles.flat,
-          { transform: [{ translateY }] },
+          { bottom: kb, transform: [{ translateY }] },
         ]}
         accessibilityViewIsModal
       >
@@ -90,7 +113,7 @@ export default function JobSheet({ open, onClose, children, footer }: Props) {
           style={styles.body}
           contentContainerStyle={[
             styles.bodyContent,
-            !footer && { paddingBottom: insets.bottom + 18 },
+            !footer && { paddingBottom: (kb > 0 ? 0 : insets.bottom) + 18 },
           ]}
           showsVerticalScrollIndicator={false}
         >

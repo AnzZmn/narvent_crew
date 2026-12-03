@@ -5,7 +5,13 @@ import { TRADE_ICON } from "../tradeIcons";
 import { formatINR } from "../utils/format";
 import type { Job } from "../types";
 
-type Props = { job: Job; selected: boolean; onPress: (job: Job) => void };
+type Props = {
+  job: Job;
+  selected: boolean;
+  /** the worker's booking state, if any (declined bookings show a normal pin) */
+  booking?: "pending" | "approved";
+  onPress: (job: Job) => void;
+};
 
 /**
  * Custom-view marker. JobMap remounts it when `selected` changes, so it is
@@ -13,7 +19,7 @@ type Props = { job: Job; selected: boolean; onPress: (job: Job) => void };
  * (long enough for the first snapshot) — leaving it on for every marker is
  * the #1 cause of janky maps on Android.
  */
-function JobMarker({ job, selected, onPress }: Props) {
+function JobMarker({ job, selected, booking, onPress }: Props) {
   const [track, setTrack] = useState(true);
   useEffect(() => {
     const t = setTimeout(() => setTrack(false), 600);
@@ -31,13 +37,23 @@ function JobMarker({ job, selected, onPress }: Props) {
         e.stopPropagation?.();
         onPress(job);
       }}
-      accessibilityLabel={job.title + ", " + formatINR(job.pay)}
+      accessibilityLabel={
+        (booking === "approved"
+          ? "Booked: "
+          : booking === "pending"
+            ? "Waiting for HR approval: "
+            : "") +
+        job.title +
+        ", " +
+        formatINR(job.pay)
+      }
     >
       <PriceMarker
         label={formatINR(job.pay)}
         icon={TRADE_ICON[job.trade]}
         selected={selected}
         urgent={job.urgent}
+        booking={booking}
       />
     </Marker>
   );

@@ -15,6 +15,8 @@ type Props = {
   icon?: string;
   height?: number;
   style?: StyleProp<ViewStyle>;
+  /** "booked": green on mint (approved) · "awaiting": blue (waiting for HR approval) */
+  tone?: "violet" | "booked" | "awaiting";
 };
 
 /** Secondary pill: violet text on a soft violet tint. */
@@ -24,7 +26,10 @@ export default function SoftButton({
   icon,
   height = 42,
   style,
+  tone = "violet",
 }: Props) {
+  const booked = tone === "booked";
+  const awaiting = tone === "awaiting";
   const glass = useGlass();
   const [pressed, setPressed] = useState(false);
   return (
@@ -36,12 +41,32 @@ export default function SoftButton({
       style={[
         styles.base,
         { height, borderRadius: height / 2, opacity: pressed ? 0.75 : 1 },
-        glass ? styles.glass : styles.flat,
+        booked
+          ? styles.booked
+          : awaiting
+            ? styles.awaiting
+            : glass
+              ? styles.glass
+              : styles.flat,
         style,
       ]}
     >
-      {icon && <Icon d={icon} size={15} strokeWidth={1.8} />}
-      <Text style={styles.label} numberOfLines={1}>
+      {icon && (
+        <Icon
+          d={icon}
+          size={15}
+          strokeWidth={1.8}
+          color={booked ? C.booked : awaiting ? C.awaiting : C.violet}
+        />
+      )}
+      <Text
+        style={[
+          styles.label,
+          booked && styles.bookedLabel,
+          awaiting && styles.awaitingLabel,
+        ]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </Pressable>
@@ -62,5 +87,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.72)",
   },
   flat: { backgroundColor: C.flatSoft },
+  booked: { backgroundColor: C.bookedTile },
+  awaiting: { backgroundColor: C.awaitingTile },
   label: font("500", 13, C.violet),
+  bookedLabel: { color: C.booked },
+  awaitingLabel: { color: C.awaiting },
 });

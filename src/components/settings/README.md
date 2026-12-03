@@ -1,9 +1,9 @@
 # Narvent — Settings (Expo)
 
-Settings screen with Account, Preferences and About Us groups, and the Home ⇄ Settings carousel. Tapping **Menu** in `HeaderPill` slides Settings in from the left while Home slides out to the right. Back (header arrow or Android hardware back) reverses the slide.
+Settings screen (large title, one list: Notifications, About Narvent, Terms & Conditions, Privacy Policy, Contact Us, then Log out and the version footer) and the Home ⇄ Settings carousel. Tapping **Menu** in `HeaderPill` slides Settings in from the left while Home slides out to the right. Back (header arrow or Android hardware back) reverses the slide.
 
 - `StyleSheet.create` only, no NativeWind.
-- iOS uses frosted glass (`expo-blur`). Android uses flat white cards on `#F6F5FC`. Pick a look with `variant="glass" | "flat"`.
+- iOS uses the lavender glass wash and frosted cards (`expo-blur`). Android uses a white list and flat cards on `#F6F5FC` in detail pages. Pick a look with `variant="glass" | "flat"`.
 - Uses safe-area insets. Edit pages use `KeyboardAvoidingView`. Width comes from `useWindowDimensions`, so it fits iPhone SE, 15/16, Pro Max and Android S/L.
 - Animations use the native driver: 500 ms `bezier(.22,.8,.26,1)` for the carousel, 280 ms for detail pages.
 
@@ -23,7 +23,7 @@ settings/
   SettingsDetail.tsx     renders a page from blocks
   pages.ts               rows + sample page content (replace the placeholders)
   types.ts
-  components/            Surface, SectionPill, SettingsRow, BlockView
+  components/            Surface, SettingsRow, BlockView
                          (theme, icons, Toggle, IconTile, DetailHeader, ScreenBackground
                           come from src/components/ui)
 ```
@@ -82,13 +82,12 @@ The carousel only reads its `open` prop, so whatever owns the `open` state contr
 
 ### 3. Routing rows to existing screens (optional)
 
-To open the full **My Profile** or **PaymentSettings** screens from `expo-my-profile` instead of the built-in edit pages, handle those rows yourself in `onOpenPage`. Return `true` to skip the built-in page:
+Any row can be handled by the host instead of its built-in page. Return `true` from `onOpenPage` to skip the built-in page (row ids: `notifications`, `about`, `terms`, `privacy`, `contact`):
 
 ```tsx
 settings={{
   onOpenPage: id => {
-    if (id === 'profile') { closeSettings(); router.navigate('/(tabs)/profile'); return true; }
-    if (id === 'payment') { setPaymentEditOpen(true); return true; }
+    if (id === 'contact') { Linking.openURL('https://wa.me/914840000000'); return true; }
   },
 }}
 ```
@@ -106,7 +105,7 @@ settings={{
 | `duration` | `number` | default 500 |
 | `onTransitionEnd` | `(open) => void` | after the slide settles |
 
-**Settings**: `user`, `pages` (partial override of `samplePages`), `onOpenPage`, `onSave`, `notificationsOn` + `onToggleNotifications` (controlled; leave both out to let Settings manage the toggle itself), `onLogout`, `version`, `logo` (`{mark, wordmark}` image sources for the About hero), `variant`, `onPageChange`.
+**Settings**: `pages` (partial override of `samplePages`), `onOpenPage`, `onSave`, `notificationsOn` + `onToggleNotifications` (controlled; leave both out to let Settings manage the toggle itself), `onLogout`, `version`, `logo` (`{mark, wordmark}` image sources for the About hero), `variant`, `onPageChange`.
 
 ## Content
 

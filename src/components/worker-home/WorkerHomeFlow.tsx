@@ -46,6 +46,7 @@ type Props = Pick<
   | "hideTabBar"
   | "onOpenSettings"
   | "onVerify"
+  | "nextJob"
 > & {
   home?: WorkerHomeData;
   details?: WorkerDetailsData;

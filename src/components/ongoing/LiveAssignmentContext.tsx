@@ -32,7 +32,13 @@ export function LiveAssignmentProvider({
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true); // the first load starts on mount
   const seq = useRef(0);
-  const visible = useRef(1); // visible requests in flight (the first load counts)
+  const visible = useRef(0); // visible requests in flight (incl. the first load)
+
+  // One visible request finished. Clamped so a miscount can never strand `loading` at true.
+  const settle = useCallback(() => {
+    visible.current = Math.max(0, visible.current - 1);
+    if (visible.current === 0) setLoading(false);
+  }, []);
 
   const run = useCallback(
     async (quiet: boolean) => {
@@ -50,17 +56,17 @@ export function LiveAssignmentProvider({
       } catch {
         // keep the last good value; the next refresh tries again
       } finally {
-        if (!quiet) {
-          visible.current--;
-          if (visible.current === 0) setLoading(false);
-        }
+        if (!quiet) settle();
       }
     },
-    [fetcher],
+    [fetcher, settle],
   );
 
+  // First load (and any re-run, e.g. Fast Refresh). It counts as a visible request
+  // each time it runs, so the counter stays balanced; `loading` starts true for it.
   useEffect(() => {
     let live = true;
+    visible.current++;
     const id = ++seq.current;
     fetcher()
       .then(next => {
@@ -70,14 +76,11 @@ export function LiveAssignmentProvider({
         }
       })
       .catch(() => {})
-      .finally(() => {
-        visible.current--;
-        if (live && visible.current === 0) setLoading(false);
-      });
+      .finally(settle);
     return () => {
       live = false;
     };
-  }, [fetcher]);
+  }, [fetcher, settle]);
 
   // stable identities: screens put these in focus / interval effects
   const refresh = useCallback(() => run(false), [run]);

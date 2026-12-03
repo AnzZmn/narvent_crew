@@ -1,25 +1,53 @@
+import * as ImagePicker from "expo-image-picker";
+
 /**
  * Everything that talks to the outside world. Pass your own implementations to
  * <ProfileFlow services={{…}} />; anything you leave out falls back to these defaults.
  */
 
 export type IfscResult = { bank: string; branch: string; city?: string };
-export type UpiResult =
-  | { ok: true; name: string }
-  | { ok: false; reason: string };
 export type PhotoSide = "front" | "back";
 
 export type ProfileServices = {
   /** null = no bank for this IFSC. Throw on network errors. */
   lookupIfsc: (ifsc: string) => Promise<IfscResult | null>;
-  /** Verify a VPA and return the registered name. Must go through YOUR backend. */
-  verifyUpi: (vpa: string) => Promise<UpiResult>;
-  /** Open camera / gallery for a document side. Return a local file uri, or null if cancelled. */
-  pickDocumentPhoto: (docId: string, side: PhotoSide) => Promise<string | null>;
+  /**
+   * Capture (camera) or upload (gallery) one side of a document. Return a local file uri, or null
+   * if cancelled. Throw PhotoPermissionError when access is refused.
+   */
+  pickDocumentPhoto: (
+    docId: string,
+    side: PhotoSide,
+    source: "camera" | "library",
+  ) => Promise<string | null>;
+  /**
+   * Profile photo from the camera (front) or the gallery, cropped square. Return a local file
+   * uri, or null if cancelled. Throw PhotoPermissionError when access is refused.
+   */
+  pickProfilePhoto: (source: "camera" | "library") => Promise<string | null>;
+  /**
+   * Removing a bank account: send a 6-digit code to the worker's WhatsApp. Reject with a readable
+   * message. `resendIn` = seconds until "Resend code" (default 30).
+   */
+  sendBankRemovalOtp: (accountId: string) => Promise<{ maskedPhone?: string; resendIn?: number }>;
+  /** Check the code; the backend removes the account on success. Resolve false for a wrong code. */
+  verifyBankRemovalOtp: (accountId: string, code: string) => Promise<boolean>;
 };
 
+/** The code the mock OTP accepts (dev builds show it as a hint) */
+export const DEMO_REMOVAL_OTP = "123456";
+
+/** Camera or photo access was refused; `canAskAgain` false means only Settings can fix it. */
+export class PhotoPermissionError extends Error {
+  constructor(
+    public source: "camera" | "library",
+    public canAskAgain: boolean,
+  ) {
+    super(`${source} permission denied`);
+  }
+}
+
 export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-export const UPI_RE = /^[\w.-]{2,}@[a-zA-Z]{2,}$/;
 
 /** Razorpay's free public IFSC API. No key needed. 404 → not found. */
 async function lookupIfsc(ifsc: string): Promise<IfscResult | null> {
@@ -32,27 +60,73 @@ async function lookupIfsc(ifsc: string): Promise<IfscResult | null> {
   return { bank: j.BANK, branch: j.BRANCH, city: j.CITY };
 }
 
-/**
- * MOCK. UPI name lookup needs a payout provider (Razorpay X, Cashfree, Decentro…) and a
- * secret key, so it has to live on your server. Replace with a call to your endpoint.
- */
-async function verifyUpi(vpa: string): Promise<UpiResult> {
-  await new Promise((r) => setTimeout(r, 700));
-  if (!UPI_RE.test(vpa))
-    return { ok: false, reason: "Enter a UPI ID like name@bank" };
-  return { ok: true, name: "Abdul Bathwin Nasar" };
+/** expo-image-picker: back camera or the system photo picker; the worker can crop to the card. */
+async function pickDocumentPhoto(
+  _docId: string,
+  _side: PhotoSide,
+  source: "camera" | "library",
+): Promise<string | null> {
+  const perm =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) throw new PhotoPermissionError(source, perm.canAskAgain);
+  const options: ImagePicker.ImagePickerOptions = {
+    mediaTypes: ["images"],
+    allowsEditing: true,
+    quality: 0.8,
+  };
+  const res =
+    source === "camera"
+      ? await ImagePicker.launchCameraAsync({ ...options, cameraType: ImagePicker.CameraType.back })
+      : await ImagePicker.launchImageLibraryAsync(options);
+  if (res.canceled || !res.assets[0]) return null;
+  return res.assets[0].uri;
 }
 
-/** MOCK. Returns a fake uri so the flow can be clicked through. Use expo-image-picker (README). */
-async function pickDocumentPhoto(
-  docId: string,
-  side: PhotoSide,
+/** expo-image-picker: front camera or the system photo picker, square crop. */
+async function pickProfilePhoto(
+  source: "camera" | "library",
 ): Promise<string | null> {
-  return `mock://${side}_${docId}.jpg`;
+  const perm =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) throw new PhotoPermissionError(source, perm.canAskAgain);
+  const options: ImagePicker.ImagePickerOptions = {
+    mediaTypes: ["images"],
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.7,
+  };
+  const res =
+    source === "camera"
+      ? await ImagePicker.launchCameraAsync({
+          ...options,
+          cameraType: ImagePicker.CameraType.front,
+        })
+      : await ImagePicker.launchImageLibraryAsync(options);
+  if (res.canceled || !res.assets[0]) return null;
+  return res.assets[0].uri;
+}
+
+/**
+ * MOCK. A real one calls your backend (like the booking-otp edge function): it sends the code
+ * with the Meta WhatsApp template, then checks it and removes the account.
+ */
+async function sendBankRemovalOtp(_accountId: string) {
+  await new Promise((r) => setTimeout(r, 600));
+  return { resendIn: 30 };
+}
+async function verifyBankRemovalOtp(_accountId: string, code: string) {
+  await new Promise((r) => setTimeout(r, 600));
+  return code === DEMO_REMOVAL_OTP;
 }
 
 export const defaultServices: ProfileServices = {
   lookupIfsc,
-  verifyUpi,
   pickDocumentPhoto,
+  pickProfilePhoto,
+  sendBankRemovalOtp,
+  verifyBankRemovalOtp,
 };

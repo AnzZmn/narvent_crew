@@ -16,7 +16,7 @@ type Props = {
   children?: React.ReactNode;
 };
 
-/** Small pill: frosted white on iOS, lavender on Android. Used for Edit, Add, Nu.Id, section labels. */
+/** Small pill: frosted white on iOS, lavender on Android. Used for Edit, Add, Narvent Id, section labels. */
 export default function SoftPill({
   height = 28,
   onPress,

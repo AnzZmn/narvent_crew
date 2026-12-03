@@ -6,7 +6,7 @@ import UserLocationMarker from "./UserLocationMarker";
 import { useGlass } from "../../ui/theme";
 import { MAP_STYLE } from "../mapStyle";
 import { regionWithOffset } from "../utils/geo";
-import type { Job, LatLng } from "../types";
+import type { Booking, Job, LatLng } from "../types";
 
 export type JobMapHandle = {
   /** Animate so `c` sits `offsetY` px above the visual centre (default: the prop). */
@@ -16,6 +16,8 @@ export type JobMapHandle = {
 type Props = {
   jobs: Job[];
   selectedId?: string;
+  /** jobId → the worker's booking (blue pin while pending, green once approved) */
+  bookings?: Record<string, Booking>;
   user: LatLng | null;
   initialRegion: Region;
   /** px the focused pin should sit above centre, so it clears the card carousel */
@@ -24,7 +26,7 @@ type Props = {
 };
 
 const JobMap = forwardRef<JobMapHandle, Props>(function JobMap(
-  { jobs, selectedId, user, initialRegion, focusOffset, onSelect },
+  { jobs, selectedId, bookings, user, initialRegion, focusOffset, onSelect },
   ref,
 ) {
   const glass = useGlass();
@@ -75,14 +77,18 @@ const JobMap = forwardRef<JobMapHandle, Props>(function JobMap(
         {user && <UserLocationMarker coordinate={user} />}
         {jobs.map((j) => {
           const selected = j.id === selectedId;
+          const st = bookings?.[j.id]?.status;
+          const booking =
+            st === "pending" || st === "approved" ? st : undefined;
           return (
             <JobMarker
-              // Remount on (de)selection: native markers don't reliably redraw
-              // a changed custom view (stale Android snapshot / iOS new-arch),
+              // Remount on (de)selection or booking: native markers don't reliably
+              // redraw a changed custom view (stale Android snapshot / iOS new-arch),
               // which left old pins violet or half-updated.
-              key={j.id + (selected ? ":on" : ":off")}
+              key={j.id + (selected ? ":on" : ":off") + ":" + (booking ?? "")}
               job={j}
               selected={selected}
+              booking={booking}
               onPress={onSelect}
             />
           );

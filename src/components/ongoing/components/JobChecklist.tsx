@@ -1,12 +1,16 @@
-import {Image, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {useState} from 'react';
+import {Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import Surface from '../../worker-home/components/Surface';
 import PrimaryButton from '../../ui/PrimaryButton';
 import {Icon, PATHS} from '../../ui/icons';
 import {C, font} from '../../ui/theme';
 import SoftButton from '../../discover/components/SoftButton';
 import type {Checkpoint, JobStep} from '../types';
+import type {SiteCheck} from '../utils/site';
 
 export type CheckpointKind = 'signIn' | 'signOff';
+/** What the verifier decided about a selfie */
+export type SelfieVerdict = 'verified' | 'rejected';
 /** which action is uploading: 'signIn' | 'signOff' | `step:<id>` */
 export type BusyKey = CheckpointKind | `step:${string}` | null;
 
@@ -15,6 +19,19 @@ type Props = {
   signIn: Checkpoint;
   signOff: Checkpoint;
   steps: JobStep[];
+  /** what to do on site; shown as one "Do the work" row after sign-in */
+  instructions?: string[];
+  /** the sign-in selfie was taken on Start / Continue work (QR-attendance works) */
+  signInAtStart?: boolean;
+  /**
+   * Temporary, for testing without a backend: stand in for the verifier while a sign-in or
+   * sign-off selfie is "Verifying". Pass it in dev builds only.
+   */
+  onDevVerdict?: (kind: CheckpointKind, v: SelfieVerdict) => void;
+  /** sign-off needs the worker at the site (300 m); Take selfie stays off until ok */
+  signOffSite?: SiteCheck;
+  /** dev builds: take the sign-off selfie without the location check */
+  onDevSignOffAnywhere?: () => void;
   busy: BusyKey;
   onCall: () => void;
   onSelfie: (kind: CheckpointKind) => void;
@@ -25,7 +42,8 @@ type Props = {
  * "How to do this job": sign in with a geotagged selfie, any job steps (geotagged proof photos),
  * then sign off with a geotagged selfie. The coordinator verifies each selfie on the backend.
  */
-export default function JobChecklist({pocFirstName: poc, signIn, signOff, steps, busy, onCall, onSelfie, onStepPhoto}: Props) {
+export default function JobChecklist({pocFirstName: poc, signIn, signOff, steps, instructions = [], signInAtStart, onDevVerdict, signOffSite, onDevSignOffAnywhere, busy, onCall, onSelfie, onStepPhoto}: Props) {
+  const work = instructions.length > 0 ? 1 : 0;
   const signedIn = signIn.status === 'verified';
   const stepsDone = steps.every(s => s.photos.length > 0);
   const total = steps.length + 2;
@@ -54,19 +72,26 @@ export default function JobChecklist({pocFirstName: poc, signIn, signOff, steps,
           n={1}
           first
           title="Sign in with a selfie"
-          detail={`When you reach the site, call ${poc}. After the instructions, ${poc} asks you to take a geotagged selfie here.`}
+          detail={
+            signInAtStart
+              ? 'Taken when you started work, before this screen opened.'
+              : `When you reach the site, call ${poc}. After the instructions, ${poc} asks you to take a geotagged selfie here.`
+          }
           doneLabel="Signed in"
           cp={signIn}
           poc={poc}
           busy={busy === 'signIn'}
           onCall={onCall}
           onSelfie={() => onSelfie('signIn')}
+          onDevVerdict={onDevVerdict && (v => onDevVerdict('signIn', v))}
         />
+
+        {work > 0 && <WorkRow n={2} items={instructions} locked={!signedIn} done={signOff.status === 'verified'} />}
 
         {steps.map((s, i) => (
           <StepRow
             key={s.id}
-            n={i + 2}
+            n={i + 2 + work}
             step={s}
             locked={!signedIn}
             busy={busy === `step:${s.id}`}
@@ -76,7 +101,7 @@ export default function JobChecklist({pocFirstName: poc, signIn, signOff, steps,
         ))}
 
         <CheckpointRow
-          n={steps.length + 2}
+          n={steps.length + 2 + work}
           title="Sign off with a selfie"
           detail={`When the work is done, call ${poc} and take a geotagged selfie here to sign off.`}
           doneLabel="Signed off"
@@ -86,6 +111,9 @@ export default function JobChecklist({pocFirstName: poc, signIn, signOff, steps,
           busy={busy === 'signOff'}
           onCall={onCall}
           onSelfie={() => onSelfie('signOff')}
+          onDevVerdict={onDevVerdict && (v => onDevVerdict('signOff', v))}
+          site={signOffSite}
+          onDevSkipSite={onDevSignOffAnywhere}
         />
       </Surface>
     </View>
@@ -105,9 +133,16 @@ type CheckpointRowProps = {
   busy: boolean;
   onCall: () => void;
   onSelfie: () => void;
+  onDevVerdict?: (v: SelfieVerdict) => void;
+  /** where the worker is vs the site, when the selfie must be taken there */
+  site?: SiteCheck;
+  onDevSkipSite?: () => void;
 };
 
-function CheckpointRow({n, first, title, detail, doneLabel, cp, poc, locked, busy, onCall, onSelfie}: CheckpointRowProps) {
+function CheckpointRow({n, first, title, detail, doneLabel, cp, poc, locked, busy, onCall, onSelfie, onDevVerdict, site, onDevSkipSite}: CheckpointRowProps) {
+  const [okPressed, setOkPressed] = useState(false);
+  const [noPressed, setNoPressed] = useState(false);
+  const [skipPressed, setSkipPressed] = useState(false);
   const chip =
     cp.status === 'pending'
       ? {label: 'Verifying', bg: C.chipBg, fg: C.tagText}
@@ -149,27 +184,96 @@ function CheckpointRow({n, first, title, detail, doneLabel, cp, poc, locked, bus
           <Text style={[styles.proofText, styles.rejected]}>{photoText}</Text>
         ) : null}
 
+        {onDevVerdict && cp.status === 'pending' && (
+          <View style={styles.devRow}>
+            <Pressable
+              onPress={() => onDevVerdict('verified')}
+              onPressIn={() => setOkPressed(true)}
+              onPressOut={() => setOkPressed(false)}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={okPressed && styles.pressed}>
+              <Text style={styles.devText}>Dev only: simulate {poc} verifying</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => onDevVerdict('rejected')}
+              onPressIn={() => setNoPressed(true)}
+              onPressOut={() => setNoPressed(false)}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={noPressed && styles.pressed}>
+              <Text style={styles.devText}>rejecting</Text>
+            </Pressable>
+          </View>
+        )}
+
         {locked ? (
           <View style={styles.locked}>
             <Icon d={PATHS.lock} size={14} color={C.sub} strokeWidth={1.8} />
             <Text style={styles.lockedText}>{locked}</Text>
           </View>
         ) : cp.status !== 'verified' ? (
-          <View style={styles.actions}>
-            <SoftButton label={`Call ${poc}`} icon={PATHS.phone} height={42} onPress={onCall} style={styles.flex} />
-            {canAct && (
-              <PrimaryButton
-                label={cp.status === 'rejected' ? 'Retake selfie' : 'Take selfie'}
-                icon={<Icon d={PATHS.camera} size={16} color={C.white} strokeWidth={1.8} />}
-                height={42}
-                fontSize={13.5}
-                loading={busy}
-                onPress={onSelfie}
-                style={styles.flex}
-              />
+          <>
+            {canAct && site && (
+              <View style={[styles.site, site.ok ? styles.siteOk : styles.siteFar]} accessibilityLiveRegion="polite">
+                <Icon d={site.ok ? PATHS.check : PATHS.pin} size={14} color={site.ok ? C.paidText : C.body} strokeWidth={2} />
+                <Text style={[styles.siteText, site.ok && styles.siteTextOk]}>{site.text}</Text>
+              </View>
             )}
-          </View>
+            <View style={styles.actions}>
+              <SoftButton label={`Call ${poc}`} icon={PATHS.phone} height={42} onPress={onCall} style={styles.flex} />
+              {canAct && (
+                <PrimaryButton
+                  label={cp.status === 'rejected' ? 'Retake selfie' : 'Take selfie'}
+                  icon={<Icon d={PATHS.camera} size={16} color={C.white} strokeWidth={1.8} />}
+                  height={42}
+                  fontSize={13.5}
+                  loading={busy}
+                  disabled={!!site && !site.ok}
+                  onPress={onSelfie}
+                  style={styles.flex}
+                />
+              )}
+            </View>
+            {canAct && site && !site.ok && onDevSkipSite && (
+              <Pressable
+                onPress={onDevSkipSite}
+                onPressIn={() => setSkipPressed(true)}
+                onPressOut={() => setSkipPressed(false)}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={skipPressed && styles.pressed}>
+                <Text style={styles.devText}>Dev only: take it without the location check</Text>
+              </Pressable>
+            )}
+          </>
         ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** The job's to-do list, in order. Informational: no photos, done once the worker signs off. */
+function WorkRow({n, items, locked, done}: {n: number; items: string[]; locked: boolean; done: boolean}) {
+  return (
+    <View style={[styles.row, styles.divider]}>
+      <Mark n={n} done={done} dim={locked} />
+      <View style={styles.body}>
+        <Text style={[styles.rowTitle, locked && styles.dimText]}>Do the work</Text>
+        <View style={styles.todo}>
+          {items.map((t, i) => (
+            <View key={i} style={styles.todoItem}>
+              <Text style={[styles.todoNum, locked && styles.dimText]}>{i + 1}.</Text>
+              <Text style={[styles.todoText, locked && styles.dimText]}>{t}</Text>
+            </View>
+          ))}
+        </View>
+        {locked && (
+          <View style={styles.locked}>
+            <Icon d={PATHS.lock} size={14} color={C.sub} strokeWidth={1.8} />
+            <Text style={styles.lockedText}>Start after you sign in.</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -278,4 +382,16 @@ const styles = StyleSheet.create({
   locked: {flexDirection: 'row', alignItems: 'center', columnGap: 6, marginTop: 4},
   lockedText: font('400', 12, C.sub),
   actions: {flexDirection: 'row', columnGap: 8, marginTop: 6},
+  todo: {rowGap: 6, marginTop: 2},
+  todoItem: {flexDirection: 'row', columnGap: 6},
+  todoNum: {...font('600', 12.5, C.tagText, 18), minWidth: 16},
+  todoText: {...font('400', 12.5, C.body, 18), flex: 1},
+  devRow: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6, marginTop: 4},
+  devText: {...font('500', 11.5, C.sub), textDecorationLine: 'underline'},
+  site: {flexDirection: 'row', alignItems: 'center', columnGap: 6, marginTop: 4, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10},
+  siteOk: {backgroundColor: C.paidBg},
+  siteFar: {backgroundColor: C.line},
+  siteText: {...font('500', 12, C.body, 16), flex: 1},
+  siteTextOk: {color: C.paidText},
+  pressed: {opacity: 0.75},
 });
